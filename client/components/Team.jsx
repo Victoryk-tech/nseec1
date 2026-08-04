@@ -89,7 +89,7 @@ const Team = () => {
     {
       name: "Executive Secretary",
       pam: "NATIONAL SENIOR SECONDARY EDUCATION COMMISSION (NSSEC)",
-      head: "Dr. Iyela Ajayi, FNIM, FMIC",
+      head: "Dr. Iyela Ajayi,fnim,fimc,mnae",
       image: "/iya.png",
       description:
         "Coordinating educational reforms and service delivery improvements.",
@@ -97,7 +97,7 @@ const Team = () => {
       phone: "+234 000 000 0000",
     },
     {
-      name: "Head, Quality Assurance Department",
+      name: "Head, Education Quality Assurance Department",
       head: "RABIA UMAR MUHAMMAD ",
       image: "/rabia.jpg",
       description:
@@ -133,8 +133,8 @@ const Team = () => {
     },
     {
       name: "HEAD, TEACHER DEVELOPMENT AND INTERNATIONAL PARTNERSHIP DEPARTMENT",
-      head: "MOHAMMED SALIHU",
-      image: "/salihu.jpg",
+      head: "Dr PARA DANJUMA",
+      image: "/about/para-danjuma.png",
       description:
         "Infrastructure planning and facility development oversight.",
       email: "salihu@nssec.gov.ng",

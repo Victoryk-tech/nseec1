@@ -3,7 +3,7 @@ export const DEPARTMENTS = [
     slug: "quality-assurance",
     code: "DEQA",
     name: "Directorate of Education Quality Assurance",
-    short: "Quality Assurance",
+    short: "Education Quality Assurance",
     path: "/departments/quality-assurance",
     head: "Rabia Umar Muhammad",
     headTitle: "Director, Education Quality Assurance",
@@ -305,10 +305,10 @@ export const DEPARTMENTS = [
     name: "Teacher Development & International Partnership Department",
     short: "Teacher Development",
     path: "/departments/teacher-development",
-    head: "Mohammed Salihu",
+    head: "Dr Para Danjuma",
     headTitle: "Director, Teacher Development & International Partnership",
     email: "tdip@nssec.gov.ng",
-    photo: "/about/salihu.jpg",
+    photo: "/about/para-danjuma.png",
     tagline:
       "Empowering Educators, Forging Global Alliances for Educational Excellence",
     description:

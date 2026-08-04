@@ -6,7 +6,7 @@ import AboutHero from "./AboutHero";
 
 /* ── Data from official staff record ── */
 const EXECUTIVE = {
-  name: "Dr. Iyela Ajayi, FNIM, FMIC",
+  name: "Dr. Iyela Ajayi,fnim,fimc,mnae",
   title: "Executive Secretary",
   department: "National Senior Secondary Education Commission (NSSEC)",
   email: "es@nssec.gov.ng",
@@ -16,7 +16,7 @@ const EXECUTIVE = {
 const DEPARTMENT_HEADS = [
   {
     name: "Rabia Umar Muhammad",
-    title: "Head, Quality Assurance Department",
+    title: "Head, Education Quality Assurance Department",
     department: "Directorate of Education Quality Assurance (DEQA)",
     email: "deqa@nssec.gov.ng",
     photo: "/about/rabia.jpg",
@@ -47,11 +47,11 @@ const DEPARTMENT_HEADS = [
     code: "DPRS",
   },
   {
-    name: "Mohammed Salihu",
-    title: "Head, Teacher Development & Int'l Partnership",
+    name: "Dr Para Danjuma",
+    title: "Head, Teacher Development & International Partnership",
     department: "Teacher Development & International Partnership (TD&IP)",
     email: "tdip@nssec.gov.ng",
-    photo: "/about/salihu.jpg",
+    photo: "/about/para-danjuma.png",
     code: "TD&IP",
   },
   // {

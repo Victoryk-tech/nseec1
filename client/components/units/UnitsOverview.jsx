@@ -52,7 +52,7 @@ const UnitCard = ({ unit, index }) => (
     <div className="h-1.5 w-full shrink-0 bg-[#24c2c2]" />
 
     {/* Head photo */}
-    <div className="relative h-52 bg-gray-50 shrink-0">
+    <div className="relative h-64 bg-gray-50 shrink-0">
       {unit.photo ? (
         <Image
           src={unit.photo}

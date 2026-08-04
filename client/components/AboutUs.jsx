@@ -37,7 +37,7 @@ const AboutUs = () => {
 
   const departments = [
     {
-      name: "Quality Assurance",
+      name: "Education Quality Assurance",
       icon: Shield,
       description: "Ensuring educational standards and excellence across all senior secondary schools nationwide."
     },

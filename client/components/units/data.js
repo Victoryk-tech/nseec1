@@ -203,7 +203,7 @@ export const UNITS = [
     head: "Abdulazeez Abdulkadeer Maikanti",
     headTitle: "Head, Procurement Unit",
     email: "procurement@nssec.gov.ng",
-    photo: "/about/josiah.jpg",
+    photo: "/about/procurement.jpg",
     tagline:
       "Ensuring Value for Money Through Transparent and Compliant Procurement",
     description:

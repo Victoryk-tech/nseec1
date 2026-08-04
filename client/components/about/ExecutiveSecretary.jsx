@@ -59,7 +59,7 @@ const ExecutiveSecretary = () => (
             <div className="rounded-3xl overflow-hidden shadow-2xl shadow-gray-200/80 relative aspect-[3/4] max-w-sm mx-auto lg:max-w-none">
               <Image
                 src="/about/Iyela-Ajayi.png"
-                alt="Dr. Iyela Ajayi — Executive Secretary, National Senior Secondary Education Commission"
+                alt="Dr. Iyela Ajayi,fnim,fimc,mnae— Executive Secretary, National Senior Secondary Education Commission"
                 fill
                 className="object-cover object-top"
                 sizes="(max-width: 1024px) 80vw, 35vw"
@@ -68,7 +68,7 @@ const ExecutiveSecretary = () => (
               {/* Overlay card */}
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#082c2c]/90 via-[#082c2c]/60 to-transparent px-7 py-6">
                 <h2 id="es-name" className="text-2xl font-extrabold text-white">
-                  Dr. Iyela Ajayi
+                  Dr. Iyela Ajayi, <i className="text-xs">fnim,fimc,mnae</i>
                 </h2>
                 <p className="text-[#24c2c2] font-semibold text-sm mt-1">
                   Executive Secretary, NSSEC

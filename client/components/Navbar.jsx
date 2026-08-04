@@ -78,12 +78,12 @@ const Navbar = () => {
       label: "About",
       dropdown: "about",
       items: [
-        { label: "NSSEC In Brief", path: "/about/nssec-in-brief" },
-        { label: "Mission, Vision & Core Values", path: "/about/mission-vision" },
-        { label: "Governing Board Members", path: "/about/governing-board" },
-        { label: "Office of the Executive Secretary", path: "/about/executive-secretary" },
-        { label: "Managing Team", path: "/about/managing-team" },
         { label: "Development Partners", path: "/about/development-partners" },
+        { label: "Governing Board Members", path: "/about/governing-board" },
+        { label: "Management Team", path: "/about/managing-team" },
+        { label: "Mission, Vision & Core Values", path: "/about/mission-vision" },
+        { label: "NSSEC In Brief", path: "/about/nssec-in-brief" },
+        { label: "Office of the Executive Secretary", path: "/about/executive-secretary" },
         { label: "Organogram", path: "/about/organogram" },
         { label: "Zonal/State Offices", path: "/about/zonal-offices" },
       ],
@@ -93,7 +93,9 @@ const Navbar = () => {
       dropdown: "departments",
       items: [
         { label: "All Departments", path: "/departments" },
-        ...DEPT_NAV_ITEMS.map(({ label, path }) => ({ label, path })),
+        ...DEPT_NAV_ITEMS.map(({ label, path }) => ({ label, path })).sort(
+          (a, b) => a.label.localeCompare(b.label),
+        ),
       ],
     },
     {
@@ -101,15 +103,17 @@ const Navbar = () => {
       dropdown: "units",
       items: [
         { label: "All Units", path: "/unit" },
-        ...UNIT_NAV_ITEMS.map(({ label, path }) => ({ label, path })),
+        ...UNIT_NAV_ITEMS.map(({ label, path }) => ({ label, path })).sort(
+          (a, b) => a.label.localeCompare(b.label),
+        ),
       ],
     },
     {
       label: "Projects",
       dropdown: "projects",
       items: [
-        { label: "NSSEC Intervention", path: "/projects/nssec-intervention" },
         { label: "Constituency Projects", path: "/projects/constituency-projects" },
+        { label: "NSSEC Intervention", path: "/projects/nssec-intervention" },
       ],
     },
     {
@@ -117,13 +121,13 @@ const Navbar = () => {
       dropdown: "programs",
       items: [
         { label: "All Programs", path: "/programs" },
-        { label: "Safe School Initiative", path: "/programs/safe-school" },
-        { label: "TVET", path: "/programs/tvet" },
+        { label: "Advocacy & Sensitization", path: "/programs/advocacy-sensitization" },
         { label: "Monitoring Learning Achievement", path: "/programs/monitoring-learning" },
-        { label: "School Management Committee", path: "/programs/school-management" },
         { label: "Reskilling Teachers", path: "/programs/reskilling-teachers" },
         { label: "Robotics & AI", path: "/programs/robotics-ai" },
-        { label: "Advocacy & Sensitization", path: "/programs/advocacy-sensitization" },
+        { label: "Safe School Initiative", path: "/programs/safe-school" },
+        { label: "School Management Committee", path: "/programs/school-management" },
+        { label: "TVET", path: "/programs/tvet" },
       ],
     },
     {
@@ -140,8 +144,8 @@ const Navbar = () => {
       label: "Education Data",
       dropdown: "data",
       items: [
-        { label: "Senior Secondary School Demographics", path: "/demographics" },
         { label: "Digest of Statistics", path: "/statistics" },
+        { label: "Senior Secondary School Demographics", path: "/demographics" },
       ],
     },
     { label: "Contact", path: "/contact" },

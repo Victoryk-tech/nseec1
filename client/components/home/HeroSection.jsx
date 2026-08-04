@@ -11,11 +11,6 @@ const STATS = [
   { value: "6,000+", label: "Teachers Trained" },
 ];
 
-const BADGES = [
-  "Standards & Regulation",
-  "Infrastructure Funding",
-  "Capacity Building",
-];
 
 export default function HeroSection() {
   return (
@@ -36,7 +31,7 @@ export default function HeroSection() {
               className="inline-flex items-center gap-2 bg-[#24c2c2]/10 text-[#24c2c2] text-sm font-semibold px-4 py-2 rounded-full mb-7"
             >
               <span className="w-2 h-2 bg-[#24c2c2] rounded-full animate-pulse" />
-              Federal Commission · Established 2022
+              Federal Commission · Established 2021
             </motion.div>
 
             <motion.h1
@@ -46,7 +41,7 @@ export default function HeroSection() {
               className="text-5xl lg:text-6xl xl:text-7xl font-black text-gray-900 leading-[1.05] tracking-tight mb-6"
             >
               Elevating
-              <span className="text-[#24c2c2] block">Secondary</span>
+              <span className="text-[#24c2c2] block">Senior Secondary</span>
               Education
             </motion.h1>
 
@@ -61,26 +56,12 @@ export default function HeroSection() {
               senior secondary school in Nigeria.
             </motion.p>
 
-            {/* Feature badges */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.32 }}
-              className="flex flex-wrap gap-3 mb-10"
-            >
-              {BADGES.map((b) => (
-                <span key={b} className="inline-flex items-center gap-1.5 text-sm text-gray-700 bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-lg">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#24c2c2]" />
-                  {b}
-                </span>
-              ))}
-            </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.4 }}
-              className="flex flex-wrap gap-4 mb-14"
+              className="flex flex-wrap gap-4 mb-12"
             >
               <Link
                 href="/about/nssec-in-brief"
@@ -96,7 +77,25 @@ export default function HeroSection() {
               </Link>
             </motion.div>
 
-            
+            {/* Stats strip — was defined but never rendered before */}
+            <motion.dl
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.5 }}
+              className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 border-t border-gray-100"
+            >
+              {STATS.map((s) => (
+                <div key={s.label}>
+                  <dt className="sr-only">{s.label}</dt>
+                  <dd className="text-2xl lg:text-3xl font-black text-gray-900 tracking-tight">
+                    {s.value}
+                  </dd>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1 leading-snug">
+                    {s.label}
+                  </p>
+                </div>
+              ))}
+            </motion.dl>
           </div>
 
           {/* Right — Image */}
@@ -145,7 +144,6 @@ export default function HeroSection() {
           </motion.div>
         </div>
       </div>
-
     </section>
   );
 }

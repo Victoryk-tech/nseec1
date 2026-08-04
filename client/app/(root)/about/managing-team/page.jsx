@@ -3,14 +3,14 @@ import ManagingTeam from "@/components/about/ManagingTeam";
 export const metadata = {
   title: "Managing Team | National Senior Secondary Education Commission",
   description:
-    "Meet the managing team of NSSEC — Dr. Iyela Ajayi (Executive Secretary), Rabia Umar Muhammad, Mr. Saleh Bature, Usman Abubakar Bokani, Mohammed Salihu, Arc. Maimuna Umar, Fatima Bappare, Aduku Alexander Ojonim, Abdulazeez Abdulkadeer Maikanti, Okwori Mary Favour, and all department and unit heads driving NSSEC's mission.",
+    "Meet the managing team of NSSEC — Dr. Iyela Ajayi,fnim,fimc,mnae (Executive Secretary), Rabia Umar Muhammad, Mr. Saleh Bature, Usman Abubakar Bokani, Dr Para Danjuma, Arc. Maimuna Umar, Fatima Bappare, Aduku Alexander Ojonim, Abdulazeez Abdulkadeer Maikanti, Okwori Mary Favour, and all department and unit heads driving NSSEC's mission.",
   keywords: [
     "NSSEC managing team",
     "Dr Iyela Ajayi Executive Secretary NSSEC",
     "Rabia Umar Muhammad NSSEC",
     "Saleh Bature NSSEC",
     "Usman Abubakar Bokani NSSEC",
-    "Mohammed Salihu NSSEC",
+    "Dr Para Danjuma NSSEC",
     "Maimuna Umar NSSEC",
     "Fatima Bappare NSSEC",
     "Aduku Alexander Ojonim NSSEC",
@@ -36,7 +36,7 @@ export const metadata = {
         url: "/about/Iyela-Ajayi.png",
         width: 1200,
         height: 630,
-        alt: "Dr. Iyela Ajayi — Executive Secretary, NSSEC",
+        alt: "Dr. Iyela Ajayi, fnim,fimc,mnae — Executive Secretary, NSSEC",
       },
     ],
     locale: "en_NG",
@@ -64,7 +64,7 @@ const jsonLd = {
       position: 1,
       item: {
         "@type": "Person",
-        name: "Dr. Iyela Ajayi",
+        name: "Dr. Iyela Ajayi, fnim,fimc,mnae",
         honorificPrefix: "Dr.",
         jobTitle: "Executive Secretary",
         worksFor: {
@@ -81,7 +81,7 @@ const jsonLd = {
       item: {
         "@type": "Person",
         name: "Rabia Umar Muhammad",
-        jobTitle: "Head, Quality Assurance Department",
+        jobTitle: "Head, Education Quality Assurance Department",
         worksFor: {
           "@type": "Organization",
           name: "National Senior Secondary Education Commission",
@@ -136,7 +136,7 @@ const jsonLd = {
       position: 6,
       item: {
         "@type": "Person",
-        name: "Mohammed Salihu",
+        name: "Dr Para Danjuma",
         jobTitle:
           "Head, Teacher Development & International Partnership Department",
         worksFor: {

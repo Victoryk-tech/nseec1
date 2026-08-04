@@ -4,10 +4,10 @@ import DepartmentsOverview from "@/components/departments/DepartmentsOverview";
 export const metadata = {
   title: "Departments | National Senior Secondary Education Commission",
   description:
-    "Explore the six core departments of NSSEC — Quality Assurance, Human Resource Management, Finance & Accounts, Planning Research & Statistics, Teacher Development & International Partnership, and Physical Planning.",
+    "Explore the six core departments of NSSEC — Education Quality Assurance, Human Resource Management, Finance & Accounts, Planning Research & Statistics, Teacher Development & International Partnership, and Physical Planning.",
   keywords: [
     "NSSEC departments",
-    "Quality Assurance NSSEC",
+    "Education Quality Assurance NSSEC",
     "Human Resource Management NSSEC",
     "Finance Accounts NSSEC",
     "Planning Research Statistics NSSEC",

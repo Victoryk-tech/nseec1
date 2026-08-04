@@ -6,7 +6,7 @@ export const metadata = {
     "The Executive Secretary's Office (ESO) provides strategic leadership for NSSEC. Learn about Dr. Iyela Ajayi's mandate, responsibilities, and the Commission's key achievements under this office.",
   keywords: [
     "NSSEC Executive Secretary",
-    "Dr Iyela Ajayi NSSEC",
+    "Dr Iyela Ajayi,fnim,fimc,mnae NSSEC",
     "ESO NSSEC",
     "NSSEC leadership",
     "National Senior Secondary Education Commission head",

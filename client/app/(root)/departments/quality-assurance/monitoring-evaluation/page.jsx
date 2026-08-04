@@ -7,15 +7,16 @@ const BASE     = "https://nssec.gov.ng";
 const PAGE_URL = `${BASE}/departments/quality-assurance/monitoring-evaluation`;
 
 export const metadata = {
-  title:       "M&E Form — School Monitoring & Evaluation | NSSEC Quality Assurance",
+  title:       "M&E Form — School Monitoring & Evaluation | NSSEC Education Quality Assurance",
   description: "Submit the NSSEC Instrument for Monitoring and Evaluation of Schools. Fill the form online or download the blank form, complete it offline, and upload the PDF.",
   keywords: [
     "NSSEC monitoring evaluation", "school M&E form", "Nigeria secondary school inspection",
     "NSSEC quality assurance", "school evaluation instrument", "DEQA NSSEC",
   ],
+  //kemeleekele5@gmail.com
   alternates: { canonical: PAGE_URL },
   openGraph: {
-    title:       "School Monitoring & Evaluation Form | NSSEC",
+    title:       "School Monitoring & Evaluation Form | NSSEC Education Quality Assurance",
     description: "Submit the NSSEC Instrument for Monitoring and Evaluation of Schools online or as a PDF upload.",
     url:         PAGE_URL,
     siteName:    "NSSEC",
@@ -25,7 +26,7 @@ export const metadata = {
   },
   twitter: {
     card:        "summary_large_image",
-    title:       "School M&E Form | NSSEC",
+    title:       "School M&E Form | NSSEC Education Quality Assurance",
     description: "Submit the NSSEC Instrument for Monitoring and Evaluation of Schools.",
     images:      [`${BASE}/nssec.jpeg`],
     site:        "@NSSEC_Nigeria",
@@ -80,7 +81,7 @@ export default function MandEPage() {
       {/* Footer CTA */}
       <section className="bg-[#f8fafb] border-t border-gray-100 py-12">
         <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 text-center">
-          <p className="text-sm text-gray-500 mb-4">Looking for the full Quality Assurance department page?</p>
+          <p className="text-sm text-gray-500 mb-4">Looking for the full Education Quality Assurance department page?</p>
           <Link
             href="/departments/quality-assurance"
             className="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-[#24c2c2] text-[#24c2c2] text-sm font-bold rounded-xl hover:bg-[#24c2c2]/10 transition-colors"

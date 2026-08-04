@@ -139,7 +139,7 @@ const ContactForm = ({ onSwitchToDepts }) => {
             </InfoCard>
             <InfoCard icon={Clock} title="Office Hours" delay={0.26}>
               <p className="text-gray-500 text-xs">Monday – Friday</p>
-              <p className="text-gray-700 text-xs font-semibold">9:00 AM – 4:00 PM</p>
+              <p className="text-gray-700 text-xs font-semibold">8:00 AM – 4:00 PM</p>
             </InfoCard>
 
             <motion.button
@@ -156,7 +156,7 @@ const ContactForm = ({ onSwitchToDepts }) => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-[#24c2c2]">Contact a Department Directly</p>
-                <p className="text-xs text-gray-400 mt-0.5">View all 17 department emails</p>
+                <p className="text-xs text-gray-400 mt-0.5">View all 17 departments/units emails</p>
               </div>
               <ArrowRight className="h-4 w-4 text-[#24c2c2] shrink-0 group-hover:translate-x-1 transition-transform duration-200" />
             </motion.button>

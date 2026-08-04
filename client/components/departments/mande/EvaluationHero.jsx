@@ -12,7 +12,7 @@ const STATS = [
 
 const BREADCRUMB = [
   { label: "Departments",       path: "/departments" },
-  { label: "Quality Assurance", path: "/departments/quality-assurance" },
+  { label: "Education Quality Assurance", path: "/departments/quality-assurance" },
   { label: "M&E Form" },
 ];
 
