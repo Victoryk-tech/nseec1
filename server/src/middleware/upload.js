@@ -1,7 +1,18 @@
 import multer from "multer";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import crypto from "crypto";
 import { badRequest } from "../utils/response.js";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+
+// Dedicated temp directory for disk-based uploads (large files that need
+// compression before their final size can be known — see uploadFieldsToDisk
+// below). Files land here, get processed, then MUST be deleted by the
+// controller once it's done with them.
+export const UPLOAD_TMP_DIR = path.join(os.tmpdir(), "nssec-uploads");
+fs.mkdirSync(UPLOAD_TMP_DIR, { recursive: true });
 
 const ALLOWED_TYPES = {
   image: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"],
@@ -45,17 +56,36 @@ export const uploadMultiple = (fieldName = "files", maxCount = 10, allowedMimes)
     fileFilter: fileFilter(allowedMimes),
   }).array(fieldName, maxCount);
 
-export const uploadFields = (fields, allowedMimes) =>
+export const uploadFields = (fields, allowedMimes, maxFileSize = MAX_FILE_SIZE) =>
   multer({
     storage,
-    limits: { fileSize: MAX_FILE_SIZE },
+    limits: { fileSize: maxFileSize },
+    fileFilter: fileFilter(allowedMimes),
+  }).fields(fields);
+
+// Disk-backed variant for large files (e.g. publications) — writes straight
+// to a temp file on disk instead of buffering the whole upload in RAM.
+// req.files.<field>[0].path points at the temp file; the controller is
+// responsible for deleting it once done (compression + cloud upload).
+const diskStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, UPLOAD_TMP_DIR),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
+  },
+});
+
+export const uploadFieldsToDisk = (fields, allowedMimes, maxFileSize = MAX_FILE_SIZE) =>
+  multer({
+    storage: diskStorage,
+    limits: { fileSize: maxFileSize },
     fileFilter: fileFilter(allowedMimes),
   }).fields(fields);
 
 export const handleUploadError = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
-      return badRequest(res, "File too large. Maximum size is 50MB");
+      return badRequest(res, "File too large to upload, even before compression.");
     }
     return badRequest(res, err.message);
   }

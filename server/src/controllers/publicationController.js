@@ -1,11 +1,16 @@
+import fs from "fs/promises";
+import path from "path";
 import Publication from "../models/Publication.js";
-import { uploadToCloudinary, deleteFromCloudinary } from "../config/cloudinary.js";
+import { uploadFileToCloudinary, deleteFromCloudinary } from "../config/cloudinary.js";
 import { sendPublicationNotifications } from "../emails/services/publicationEmail.js";
 import { success, created, error, notFound, badRequest } from "../utils/response.js";
 import { paginate, paginatedResponse } from "../utils/pagination.js";
+import { compressPublicationFile } from "../utils/compressFile.js";
+import { verifyFileSignature } from "../utils/fileSignature.js";
+import { assertSafeZipContainer } from "../utils/zipSafety.js";
 import logger from "../utils/logger.js";
 
-const MAX_PUB_BYTES = 50 * 1024 * 1024;  // 50 MB
+const MAX_PUB_BYTES = 50 * 1024 * 1024;  // 50 MB — enforced on the FINAL, post-compression file
 const MAX_COVER_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const fmtSize = (bytes) => {
@@ -14,6 +19,39 @@ const fmtSize = (bytes) => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
+
+// Deletes every path that still exists, deduped, ignoring individual
+// failures — used to guarantee temp files never linger regardless of which
+// branch of the upload flow succeeded or failed.
+async function cleanupPaths(...paths) {
+  const unique = [...new Set(paths.filter(Boolean))];
+  await Promise.all(
+    unique.map((p) =>
+      fs.unlink(p).catch(() => {
+        // already gone, or never existed — fine either way
+      })
+    )
+  );
+}
+
+async function validateUploadedFile(pubFile) {
+  const ext = path.extname(pubFile.originalname).toLowerCase().replace(/^\./, "");
+
+  const signature = await verifyFileSignature(pubFile.path, ext);
+  if (!signature.valid) {
+    return { ok: false, message: `Invalid file: ${signature.reason}` };
+  }
+
+  if (ext === "docx" || ext === "pptx") {
+    try {
+      assertSafeZipContainer(pubFile.path);
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  return { ok: true };
+}
 
 // ── Public ────────────────────────────────────────────────────────────────────
 
@@ -90,34 +128,56 @@ export const trackDownload = async (req, res) => {
 // ── Admin ─────────────────────────────────────────────────────────────────────
 
 export const createPublication = async (req, res) => {
-  try {
-    const pubFile = req.files?.file?.[0];
-    const coverFile = req.files?.coverImage?.[0];
+  const pubFile = req.files?.file?.[0];
+  const coverFile = req.files?.coverImage?.[0];
+  let compressedResult = null; // tracks the (possibly new) temp file compression produced
 
+  try {
     if (!pubFile) return badRequest(res, "Publication file is required");
-    if (pubFile.size > MAX_PUB_BYTES) {
-      return badRequest(res, `File too large. Maximum allowed size is ${MAX_PUB_BYTES / (1024 * 1024)}MB`);
-    }
     if (coverFile && coverFile.size > MAX_COVER_BYTES) {
       return badRequest(res, `Cover image too large. Maximum allowed size is ${MAX_COVER_BYTES / (1024 * 1024)}MB`);
     }
 
+    const validation = await validateUploadedFile(pubFile);
+    if (!validation.ok) return badRequest(res, validation.message);
+
     const {
       title, description, category, author,
       yearOfPublication, monthOfPublication, pageCount,
-      featured, tags,
+      featured, tags, convertToPdf,
     } = req.body;
 
-    const fileExt = pubFile.originalname.split(".").pop()?.toLowerCase() || "pdf";
+    const fileExt = "." + (path.extname(pubFile.originalname).toLowerCase().replace(/^\./, "") || "pdf");
+
+    // Large files get compressed before the size limit is enforced — only
+    // rejected if they're still too big after our best compression attempt.
+    compressedResult = await compressPublicationFile({
+      inputPath: pubFile.path,
+      ext: fileExt,
+      mimetype: pubFile.mimetype,
+      targetBytes: MAX_PUB_BYTES,
+      convertToPdfRequested: convertToPdf === "true" || convertToPdf === true,
+    });
+
+    if (compressedResult.finalSize > MAX_PUB_BYTES) {
+      const originalMb = (compressedResult.originalSize / (1024 * 1024)).toFixed(1);
+      const finalMb = (compressedResult.finalSize / (1024 * 1024)).toFixed(1);
+      return badRequest(
+        res,
+        compressedResult.compressed
+          ? `This publication is still too large after optimization (${originalMb}MB → ${finalMb}MB). Maximum final size is ${MAX_PUB_BYTES / (1024 * 1024)}MB.`
+          : `File too large. Maximum allowed size is ${MAX_PUB_BYTES / (1024 * 1024)}MB (this file could not be compressed further — it may already be highly optimized, or is not a compressible format).`
+      );
+    }
 
     const [fileResult, coverResult] = await Promise.all([
-      uploadToCloudinary(pubFile.buffer, {
+      uploadFileToCloudinary(compressedResult.path, {
         folder: "nssec/publications/files",
         resource_type: "raw",
-        format: fileExt,
+        format: compressedResult.ext.replace(/^\./, ""),
       }),
       coverFile
-        ? uploadToCloudinary(coverFile.buffer, {
+        ? uploadFileToCloudinary(coverFile.path, {
             folder: "nssec/publications/covers",
             resource_type: "image",
             quality: "auto:good",
@@ -140,7 +200,9 @@ export const createPublication = async (req, res) => {
       fileCloudinaryId: fileResult.public_id,
       fileSizeBytes: fileResult.bytes,
       fileSize: fmtSize(fileResult.bytes),
-      fileFormat: fileExt,
+      originalFileSizeBytes: compressedResult.compressed ? compressedResult.originalSize : undefined,
+      wasCompressed: compressedResult.compressed,
+      fileFormat: compressedResult.ext.replace(/^\./, ""),
       coverImageUrl: coverResult?.secure_url,
       coverImageCloudinaryId: coverResult?.public_id,
       uploadedBy: req.user._id,
@@ -154,22 +216,56 @@ export const createPublication = async (req, res) => {
   } catch (err) {
     logger.error("Create publication error:", err);
     return error(res, err.message || "Failed to create publication");
+  } finally {
+    // Original multer temp file, plus the compressed/converted temp file if
+    // compression produced a distinct one — always cleaned up, success or
+    // failure, so nothing accumulates in the temp directory.
+    await cleanupPaths(
+      pubFile?.path,
+      compressedResult?.isTemp ? compressedResult.path : null,
+      coverFile?.path
+    );
   }
 };
 
 export const updatePublication = async (req, res) => {
+  const pubFile = req.files?.file?.[0];
+  const coverFile = req.files?.coverImage?.[0];
+  let compressedResult = null;
+
   try {
     const pub = await Publication.findById(req.params.id);
     if (!pub) return notFound(res, "Publication not found");
 
-    const pubFile = req.files?.file?.[0];
-    const coverFile = req.files?.coverImage?.[0];
-
-    if (pubFile && pubFile.size > MAX_PUB_BYTES) {
-      return badRequest(res, `File too large. Maximum allowed size is ${MAX_PUB_BYTES / (1024 * 1024)}MB`);
-    }
     if (coverFile && coverFile.size > MAX_COVER_BYTES) {
       return badRequest(res, `Cover image too large. Maximum allowed size is ${MAX_COVER_BYTES / (1024 * 1024)}MB`);
+    }
+
+    // Validate + compress before touching the existing Cloudinary file, so
+    // a rejected update never deletes the file it would have replaced.
+    if (pubFile) {
+      const validation = await validateUploadedFile(pubFile);
+      if (!validation.ok) return badRequest(res, validation.message);
+
+      const fileExt = "." + (path.extname(pubFile.originalname).toLowerCase().replace(/^\./, "") || "pdf");
+      compressedResult = await compressPublicationFile({
+        inputPath: pubFile.path,
+        ext: fileExt,
+        mimetype: pubFile.mimetype,
+        targetBytes: MAX_PUB_BYTES,
+        convertToPdfRequested: req.body.convertToPdf === "true" || req.body.convertToPdf === true,
+      });
+
+      if (compressedResult.finalSize > MAX_PUB_BYTES) {
+        const originalMb = (compressedResult.originalSize / (1024 * 1024)).toFixed(1);
+        const finalMb = (compressedResult.finalSize / (1024 * 1024)).toFixed(1);
+        return badRequest(
+          res,
+          compressedResult.compressed
+            ? `This publication is still too large after optimization (${originalMb}MB → ${finalMb}MB). Maximum final size is ${MAX_PUB_BYTES / (1024 * 1024)}MB.`
+            : `File too large. Maximum allowed size is ${MAX_PUB_BYTES / (1024 * 1024)}MB (this file could not be compressed further — it may already be highly optimized, or is not a compressible format).`
+        );
+      }
     }
 
     const allowed = ["title", "description", "category", "author", "yearOfPublication",
@@ -188,24 +284,25 @@ export const updatePublication = async (req, res) => {
 
     if (pubFile) {
       await deleteFromCloudinary(pub.fileCloudinaryId, "raw").catch(() => {});
-      const fileExt = pubFile.originalname.split(".").pop()?.toLowerCase() || "pdf";
-      const fileResult = await uploadToCloudinary(pubFile.buffer, {
+      const fileResult = await uploadFileToCloudinary(compressedResult.path, {
         folder: "nssec/publications/files",
         resource_type: "raw",
-        format: fileExt,
+        format: compressedResult.ext.replace(/^\./, ""),
       });
       updates.fileUrl = fileResult.secure_url;
       updates.fileCloudinaryId = fileResult.public_id;
       updates.fileSizeBytes = fileResult.bytes;
       updates.fileSize = fmtSize(fileResult.bytes);
-      updates.fileFormat = fileExt;
+      updates.originalFileSizeBytes = compressedResult.compressed ? compressedResult.originalSize : null;
+      updates.wasCompressed = compressedResult.compressed;
+      updates.fileFormat = compressedResult.ext.replace(/^\./, "");
     }
 
     if (coverFile) {
       if (pub.coverImageCloudinaryId) {
         await deleteFromCloudinary(pub.coverImageCloudinaryId, "image").catch(() => {});
       }
-      const coverResult = await uploadToCloudinary(coverFile.buffer, {
+      const coverResult = await uploadFileToCloudinary(coverFile.path, {
         folder: "nssec/publications/covers",
         resource_type: "image",
         quality: "auto:good",
@@ -220,6 +317,12 @@ export const updatePublication = async (req, res) => {
   } catch (err) {
     logger.error("Update publication error:", err);
     return error(res);
+  } finally {
+    await cleanupPaths(
+      pubFile?.path,
+      compressedResult?.isTemp ? compressedResult.path : null,
+      coverFile?.path
+    );
   }
 };
 

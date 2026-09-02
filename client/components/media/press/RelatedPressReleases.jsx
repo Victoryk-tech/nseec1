@@ -1,13 +1,32 @@
 import Link from "next/link";
 import NextImage from "next/image";
 import { Eye, ChevronRight, FileText } from "lucide-react";
-import { formatDate, formatViews, getFavicon, getSourceName, getSourceDomain } from "./utils";
+import {
+  formatDate, formatViews, getFavicon, getSourceName, getSourceDomain,
+  isExternalPressRelease, getPressReleaseHref, trackPressReleaseView,
+} from "./utils";
+
+function useCardLinkProps(post) {
+  const external = isExternalPressRelease(post);
+  return {
+    Tag: external ? "a" : Link,
+    props: external
+      ? {
+          href: getPressReleaseHref(post),
+          target: "_blank",
+          rel: "noopener noreferrer",
+          onClick: () => trackPressReleaseView(post.slug?.current),
+        }
+      : { href: getPressReleaseHref(post) },
+  };
+}
 
 export function RelatedSideCard({ post }) {
   const category = post.categories?.[0];
+  const { Tag, props } = useCardLinkProps(post);
   return (
-    <Link
-      href={`/media/press-release/${post.slug?.current}`}
+    <Tag
+      {...props}
       className="group flex gap-3 p-4 hover:bg-[#24c2c2]/5 transition-colors border-b border-gray-50 last:border-b-0"
     >
       <div className="relative w-16 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
@@ -32,7 +51,7 @@ export function RelatedSideCard({ post }) {
         </p>
         <p className="text-[10px] text-gray-400 mt-1">{formatDate(post.publishedAt || post._createdAt)}</p>
       </div>
-    </Link>
+    </Tag>
   );
 }
 
@@ -40,9 +59,10 @@ export function RelatedBottomCard({ post }) {
   const category = post.categories?.[0];
   const sourceName = getSourceName(post);
   const sourceDomain = getSourceDomain(post);
+  const { Tag, props } = useCardLinkProps(post);
   return (
-    <Link
-      href={`/media/press-release/${post.slug?.current}`}
+    <Tag
+      {...props}
       className="group flex flex-col bg-white border border-gray-100 rounded-2xl overflow-hidden hover:border-[#24c2c2]/40 hover:shadow-md transition-all duration-200"
     >
       <div className="relative w-full h-40 overflow-hidden bg-gray-100">
@@ -91,7 +111,7 @@ export function RelatedBottomCard({ post }) {
           </span>
         </div>
       </div>
-    </Link>
+    </Tag>
   );
 }
 

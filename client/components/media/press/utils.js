@@ -26,6 +26,25 @@ export function getSourceDomain(post) {
   return post?.source?.domain || post?.sourceDomain || "";
 }
 
+// Press releases are curated links to external media coverage. When a
+// sourceUrl exists, clicking should take the reader straight to where the
+// media actually said it — not to an internal reader page. Releases with no
+// sourceUrl (e.g. NSSEC-authored statements) fall back to the internal page.
+export function isExternalPressRelease(post) {
+  return !!post?.sourceUrl;
+}
+
+export function getPressReleaseHref(post) {
+  return post?.sourceUrl || `/media/press-release/${post?.slug?.current || ""}`;
+}
+
+// Fire-and-forget view increment. Safe to call alongside an external
+// target="_blank" navigation since the origin tab stays open.
+export function trackPressReleaseView(slug) {
+  if (!slug) return;
+  fetch(`/api/views/${slug}?type=mediaPost`, { method: "POST" }).catch(() => {});
+}
+
 export function computeRelated(current, all) {
   if (!current || !all?.length) return [];
   const catSlugs = new Set((current.categories || []).map((c) => c?.slug).filter(Boolean));

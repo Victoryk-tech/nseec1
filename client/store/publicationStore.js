@@ -6,9 +6,13 @@ import toast from "react-hot-toast";
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 const publicApi = axios.create({ baseURL: BASE_URL });
 
-const MAX_PUB_BYTES = 50 * 1024 * 1024;
+// The server now compresses large publications (Ghostscript for PDFs, Sharp
+// for images, embedded-image optimization for DOCX/PPTX) before enforcing
+// its 50MB stored-file limit — so the client-side pre-flight check only
+// needs to match the server's raw intake ceiling, not the final size limit.
+const MAX_PUB_BYTES = 200 * 1024 * 1024;
 const MAX_COVER_BYTES = 10 * 1024 * 1024;
-const WARN_PUB_BYTES = 30 * 1024 * 1024;
+const WARN_PUB_BYTES = 50 * 1024 * 1024;
 
 // ── Public store (used by frontend pages) ─────────────────────────────────────
 export const usePublicationStore = create((set, get) => ({
@@ -104,10 +108,16 @@ export const usePublicationAdminStore = create((set, get) => ({
   validateFiles: (pubFile, coverFile) => {
     if (pubFile) {
       if (pubFile.size > MAX_PUB_BYTES) {
-        return { valid: false, message: `File too large. Max allowed: 50MB (current: ${(pubFile.size / (1024 * 1024)).toFixed(1)}MB)` };
+        return {
+          valid: false,
+          message: `File too large. Max allowed: ${MAX_PUB_BYTES / (1024 * 1024)}MB (current: ${(pubFile.size / (1024 * 1024)).toFixed(1)}MB). Try compressing it further before uploading.`,
+        };
       }
       if (pubFile.size > WARN_PUB_BYTES) {
-        toast(`Large file (${(pubFile.size / (1024 * 1024)).toFixed(1)}MB). Upload may take a moment.`, { icon: "⚠️" });
+        toast(
+          `Large file (${(pubFile.size / (1024 * 1024)).toFixed(1)}MB) — it'll be automatically compressed on upload. This may take a moment.`,
+          { icon: "⚠️" }
+        );
       }
     }
     if (coverFile && coverFile.size > MAX_COVER_BYTES) {

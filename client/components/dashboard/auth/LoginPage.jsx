@@ -188,9 +188,10 @@ export default function LoginPage() {
     if (!validatePassword()) return;
     const result = await login(form.email, form.password);
     if (result.success) {
-      if (result.requiresMfa) {
-        router.push("/staff-portal/verification");
-      } else if (result.requiresPasswordChange) {
+      // MFA/verification step is bypassed here — email + password alone is
+      // enough to sign in. The staff-portal/verification page and its
+      // components are left in place, just not routed to from here.
+      if (result.requiresPasswordChange) {
         router.push("/staff-portal/change-password");
       } else {
         router.push("/dashboard");

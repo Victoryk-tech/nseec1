@@ -340,7 +340,7 @@ export default function PublicationsPage() {
                 {/* Publication file */}
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1.5">
-                    Publication File (PDF / Word){!editTarget && " *"}
+                    Publication File (PDF / Word / PowerPoint){!editTarget && " *"}
                   </label>
                   <div
                     onClick={() => pubFileRef.current?.click()}
@@ -351,7 +351,7 @@ export default function PublicationsPage() {
                     <input
                       ref={pubFileRef}
                       type="file"
-                      accept=".pdf,.doc,.docx"
+                      accept=".pdf,.doc,.docx,.pptx"
                       className="hidden"
                       onChange={(e) => handlePubFileChange(e.target.files[0])}
                     />
@@ -360,10 +360,10 @@ export default function PublicationsPage() {
                       <p className="text-sm font-medium text-[#0e4a4a]">{pubFile.name}</p>
                     ) : (
                       <p className="text-sm text-gray-500">
-                        {editTarget ? "Replace file (leave empty to keep existing)" : "Click to select PDF or Word document"}
+                        {editTarget ? "Replace file (leave empty to keep existing)" : "Click to select PDF, Word, or PowerPoint document"}
                       </p>
                     )}
-                    <p className="text-xs text-gray-400 mt-1">Max 50MB • Large files are flagged for review</p>
+                    <p className="text-xs text-gray-400 mt-1">Up to 200MB • Large files are compressed automatically (final size must be ≤50MB)</p>
                   </div>
                 </div>
 

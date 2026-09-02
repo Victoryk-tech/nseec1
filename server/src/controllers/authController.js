@@ -92,44 +92,35 @@ export const login = async (req, res) => {
       return unauthorized(res, "Invalid credentials");
     }
 
-    // Admin bypass: skip MFA entirely for the super-admin account
-    if (user.email === (process.env.SEED_SUPER_ADMIN_EMAIL || "admin@nssec.gov.ng")) {
-      const payload = { id: user._id, role: user.role };
-      const accessToken = generateAccessToken(payload);
-      const refreshToken = generateRefreshToken(payload);
+    // MFA verification is currently disabled at the login step — email +
+    // password alone is sufficient. The MFA UI/endpoints (sendMfaCode,
+    // verifyMfa) are left intact below so this can be re-enabled by
+    // reinstating the `requiresMfa` branch that used to sit here.
+    const payload = { id: user._id, role: user.role };
+    const accessToken = generateAccessToken(payload);
+    const refreshToken = generateRefreshToken(payload);
 
-      user.refreshTokens = [
-        ...(user.refreshTokens || []).slice(-4),
-        { token: refreshToken, device: userAgent?.substring(0, 100) },
-      ];
-      user.lastLogin = new Date();
-      user.loginCount = (user.loginCount || 0) + 1;
-      await user.save({ validateBeforeSave: false });
+    user.refreshTokens = [
+      ...(user.refreshTokens || []).slice(-4),
+      { token: refreshToken, device: userAgent?.substring(0, 100) },
+    ];
+    user.lastLogin = new Date();
+    user.loginCount = (user.loginCount || 0) + 1;
+    await user.save({ validateBeforeSave: false });
 
-      res.cookie("refreshToken", refreshToken, COOKIE_OPTS_LONG);
+    res.cookie("refreshToken", refreshToken, COOKIE_OPTS_LONG);
 
-      createAuditLog({
-        userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
-        action: "LOGIN", resource: "auth", ipAddress, userAgent,
-      }).catch(() => {});
+    createAuditLog({
+      userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
+      action: "LOGIN", resource: "auth", ipAddress, userAgent,
+    }).catch(() => {});
 
-      logger.info(`[AUTH] Admin bypass login for ${email}`);
-      return success(res, "Welcome back!", {
-        requiresMfa: false,
-        accessToken,
-        user: user.toJSON(),
-        requiresPasswordChange: user.requiresPasswordChange || false,
-      });
-    }
-
-    // Issue MFA session — full access token granted only after code verification
-    const mfaSession = generateMfaSessionToken({ id: user._id, role: user.role });
-    logger.info(`[AUTH] MFA session issued for ${email}`);
-
-    return success(res, "Credentials verified. Please complete identity verification.", {
-      requiresMfa: true,
-      mfaSession,
-      user: { _id: user._id, name: user.name, email: user.email, role: user.role, avatar: user.avatar },
+    logger.info(`[AUTH] Login successful for ${email}`);
+    return success(res, "Welcome back!", {
+      requiresMfa: false,
+      accessToken,
+      user: user.toJSON(),
+      requiresPasswordChange: user.requiresPasswordChange || false,
     });
   } catch (err) {
     logger.error("Login error:", err);
@@ -148,9 +139,8 @@ export const sendMfaCode = async (req, res) => {
 
     const code = generateMfaCode();
     logger.info(`[AUTH] MFA code generated for user ${user.email}`);
-    if (process.env.NODE_ENV === "development") {
-      logger.info(`[AUTH DEV] MFA code for ${user.email}: ${code}`);
-    }
+    // TODO: remove this console fallback once Resend sender domain is verified
+    logger.info(`[AUTH DEV] MFA code for ${user.email}: ${code}`);
     const hashed = await bcrypt.hash(code, 10);
 
     user.mfaCode = hashed;
@@ -158,8 +148,13 @@ export const sendMfaCode = async (req, res) => {
     await user.save({ validateBeforeSave: false });
 
     logger.info(`[AUTH] Sending MFA code email to ${user.email}...`);
-    await sendMfaCodeEmail({ name: user.name, email: user.email, code });
-    logger.info(`[AUTH] MFA code email sent to ${user.email}`);
+    try {
+      await sendMfaCodeEmail({ name: user.name, email: user.email, code });
+      logger.info(`[AUTH] MFA code email sent to ${user.email}`);
+    } catch (emailErr) {
+      // Resend not verified yet — don't block login, code is already logged above.
+      logger.warn(`[AUTH] MFA code email failed, falling back to console: ${emailErr.message}`);
+    }
 
     return success(res, "Verification code sent to your email");
   } catch (err) {

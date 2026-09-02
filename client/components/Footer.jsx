@@ -36,7 +36,7 @@ const PROGRAMME_LINKS = [
 
 const RESOURCE_LINKS = [
   { href: "/publications", label: "Publications" },
-  { href: "/statistics", label: "Education Data" },
+  { href: "/education-data", label: "Education Data" },
   { href: "/publications/establishment-act", label: "Establishment Act" },
   { href: "/departments", label: "Departments" },
   { href: "/projects/constituency-projects", label: "Constituency Projects" },

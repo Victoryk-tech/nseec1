@@ -1,7 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Calendar, Eye, ChevronRight, FileText } from "lucide-react";
-import { formatDate, formatViews, getFavicon, getSourceName, getSourceDomain } from "./utils";
+import { Calendar, Eye, ChevronRight, ExternalLink, FileText } from "lucide-react";
+import {
+  formatDate, formatViews, getFavicon, getSourceName, getSourceDomain,
+  isExternalPressRelease, getPressReleaseHref, trackPressReleaseView,
+} from "./utils";
 import CategoryBadge from "./CategoryBadge";
 
 export default function PressReleaseCard({ post, featured = false }) {
@@ -9,10 +12,20 @@ export default function PressReleaseCard({ post, featured = false }) {
   const sourceDomain = getSourceDomain(post);
   const ogImage = post.urlMetadata?.image || null;
   const favicon = post.urlMetadata?.favicon || (sourceDomain ? getFavicon(sourceDomain) : null);
+  const external = isExternalPressRelease(post);
+  const CardTag = external ? "a" : Link;
+  const cardProps = external
+    ? {
+        href: getPressReleaseHref(post),
+        target: "_blank",
+        rel: "noopener noreferrer",
+        onClick: () => trackPressReleaseView(post.slug?.current),
+      }
+    : { href: getPressReleaseHref(post) };
 
   return (
-    <Link
-      href={`/media/press-release/${post.slug?.current}`}
+    <CardTag
+      {...cardProps}
       className={`group flex flex-col sm:flex-row gap-0 bg-white border rounded-2xl overflow-hidden transition-all duration-200 hover:shadow-lg hover:border-[#24c2c2]/40 ${
         featured ? "border-[#24c2c2]/30 shadow-sm" : "border-gray-100"
       }`}
@@ -83,10 +96,14 @@ export default function PressReleaseCard({ post, featured = false }) {
             </span>
           </div>
           <span className="flex items-center gap-1 text-xs text-[#24c2c2] font-semibold">
-            Read more <ChevronRight className="w-3.5 h-3.5" />
+            {external ? (
+              <>Read on {sourceName || "source"} <ExternalLink className="w-3.5 h-3.5" /></>
+            ) : (
+              <>Read more <ChevronRight className="w-3.5 h-3.5" /></>
+            )}
           </span>
         </div>
       </div>
-    </Link>
+    </CardTag>
   );
 }

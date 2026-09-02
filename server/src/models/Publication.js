@@ -34,6 +34,8 @@ const publicationSchema = new mongoose.Schema(
     fileCloudinaryId: { type: String, required: true },
     fileSize: { type: String },
     fileSizeBytes: { type: Number },
+    originalFileSizeBytes: { type: Number },
+    wasCompressed: { type: Boolean, default: false },
     fileFormat: { type: String },
     pageCount: { type: Number },
     coverImageUrl: { type: String },

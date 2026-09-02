@@ -8,7 +8,6 @@ import {
   FaTwitter,
   FaLinkedinIn,
   FaInstagram,
-  FaChevronDown,
 } from "react-icons/fa";
 import { TbMenu3, TbX } from "react-icons/tb";
 import {
@@ -23,12 +22,16 @@ import {
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEPT_NAV_ITEMS, UNIT_NAV_ITEMS } from "@/lib/departments-units-data";
+import { STATISTICS_NAV_ITEMS, DEMOGRAPHICS_NAV_ITEMS } from "@/lib/education-data-nav";
+import DesktopDropdown from "@/components/nav/DesktopDropdown";
+import MobileDropdown from "@/components/nav/MobileDropdown";
 
 import log2 from "../public/nssec.jpeg";
 
 const Navbar = () => {
   const pathname = usePathname();
   const dropdownRef = useRef(null);
+  const closeTimerRef = useRef(null);
   const id = pathname.startsWith("/Media/")
     ? pathname.split("/Media/")[1]
     : null;
@@ -50,7 +53,19 @@ const Navbar = () => {
   ];
 
   const handleDropdown = (dropdown) => {
+    clearTimeout(closeTimerRef.current);
     setActiveDropdown(activeDropdown === dropdown ? null : dropdown);
+  };
+
+  // Hover-activated open (desktop). A short delay on close lets the mouse
+  // cross the gap between the trigger button and the dropdown panel (or
+  // between a row and its nested flyout) without the menu flickering shut.
+  const openDropdownOnHover = (dropdown) => {
+    clearTimeout(closeTimerRef.current);
+    setActiveDropdown(dropdown);
+  };
+  const scheduleCloseDropdown = () => {
+    closeTimerRef.current = setTimeout(() => setActiveDropdown(null), 200);
   };
 
   const handleMobileDropdown = (dropdown) => {
@@ -144,8 +159,17 @@ const Navbar = () => {
       label: "Education Data",
       dropdown: "data",
       items: [
-        { label: "Digest of Statistics", path: "/statistics" },
-        { label: "Senior Secondary School Demographics", path: "/demographics" },
+        { label: "Overview", path: "/education-data" },
+        {
+          label: "Digest of Statistics",
+          path: "/education-data/statistics",
+          children: STATISTICS_NAV_ITEMS.slice(1), // first entry is the "Overview" page this row already links to
+        },
+        {
+          label: "Senior Secondary School Demographics",
+          path: "/education-data/demographics",
+          children: DEMOGRAPHICS_NAV_ITEMS.slice(1),
+        },
       ],
     },
     { label: "Contact", path: "/contact" },
@@ -172,8 +196,7 @@ const Navbar = () => {
       "/about",
       "/contact",
       "/posts",
-      "/demographics",
-      "/statistics",
+      "/education-data",
       "/category",
       "/programs",
       "/projects",
@@ -196,7 +219,8 @@ const Navbar = () => {
         pathname.startsWith("/publications/") ||
         pathname.startsWith("/category/") ||
         pathname.startsWith("/programs/") ||
-        pathname.startsWith("/projects/"),
+        pathname.startsWith("/projects/") ||
+        pathname.startsWith("/education-data/"),
     );
   }, [pathname, id]);
 
@@ -224,7 +248,9 @@ const Navbar = () => {
   };
 
   const hasActiveDropdownItem = (items) => {
-    return items?.some((item) => isActiveLink(item.path));
+    return items?.some(
+      (item) => isActiveLink(item.path) || (item.children && hasActiveDropdownItem(item.children)),
+    );
   };
 
   if (!display) return null;
@@ -325,52 +351,16 @@ const Navbar = () => {
                   className="relative"
                 >
                   {item.dropdown ? (
-                    <div className="relative">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDropdown(item.dropdown);
-                        }}
-                        className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200 ${
-                          hasActiveDropdownItem(item.items)
-                            ? "text-[#24C2C2] bg-[#24C2C2]/10"
-                            : "hover:text-[#24C2C2] hover:bg-[#24C2C2]/5"
-                        }`}
-                      >
-                        {item.label}
-                        <FaChevronDown
-                          className={`w-3 h-3 transition-transform duration-200 ${
-                            activeDropdown === item.dropdown ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                      <AnimatePresence>
-                        {activeDropdown === item.dropdown && (
-                          <motion.div
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            transition={{ duration: 0.2 }}
-                            className="absolute top-full left-0 bg-white shadow-xl rounded-md py-2 min-w-48 z-50 border border-gray-200"
-                          >
-                            {item.items.map((subItem) => (
-                              <Link
-                                key={`${subItem.label}-${subItem.path}`}
-                                href={subItem.path}
-                                onClick={() => setActiveDropdown(null)}
-                                className={`block px-4 py-2 rounded-md text-sm transition-colors ${
-                                  isActiveLink(subItem.path)
-                                    ? "text-[#24C2C2] bg-[#24C2C2]/10"
-                                    : "text-gray-600 hover:text-[#24C2C2] hover:bg-gray-100"
-                                }`}
-                              >
-                                {subItem.label}
-                              </Link>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
+                    <DesktopDropdown
+                      item={item}
+                      isOpen={activeDropdown === item.dropdown}
+                      isActiveLink={isActiveLink}
+                      hasActiveDropdownItem={hasActiveDropdownItem(item.items)}
+                      onOpen={() => openDropdownOnHover(item.dropdown)}
+                      onScheduleClose={scheduleCloseDropdown}
+                      onToggle={() => handleDropdown(item.dropdown)}
+                      onNavigate={() => setActiveDropdown(null)}
+                    />
                   ) : (
                     <Link
                       href={item.path}
@@ -464,51 +454,14 @@ const Navbar = () => {
                   {menuItems.map((item) => (
                     <div key={item.label}>
                       {item.dropdown ? (
-                        <div>
-                          <button
-                            onClick={() => handleMobileDropdown(item.dropdown)}
-                            className={`w-full flex items-center justify-between px-4 py-3 text-left rounded-md transition-colors ${
-                              hasActiveDropdownItem(item.items)
-                                ? "text-[#24C2C2] bg-[#24C2C2]/10"
-                                : "hover:bg-gray-100"
-                            }`}
-                          >
-                            <span className="font-medium">{item.label}</span>
-                            <FaChevronDown
-                              className={`w-4 h-4 transition-transform duration-200 ${
-                                mobileActiveDropdown === item.dropdown
-                                  ? "rotate-180"
-                                  : ""
-                              }`}
-                            />
-                          </button>
-                          <AnimatePresence>
-                            {mobileActiveDropdown === item.dropdown && (
-                              <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: "auto" }}
-                                exit={{ opacity: 0, height: 0 }}
-                                transition={{ duration: 0.3 }}
-                                className="ml-4 mt-2 space-y-1 overflow-hidden"
-                              >
-                                {item.items.map((subItem) => (
-                                  <Link
-                                    key={`${subItem.label}-${subItem.path}`}
-                                    href={subItem.path}
-                                    onClick={() => setIsDrawerOpen(false)}
-                                    className={`block px-4 py-2 rounded-md text-sm transition-colors ${
-                                      isActiveLink(subItem.path)
-                                        ? "text-[#24C2C2] bg-[#24C2C2]/10"
-                                        : "text-gray-600 hover:text-[#24C2C2] hover:bg-gray-100"
-                                    }`}
-                                  >
-                                    {subItem.label}
-                                  </Link>
-                                ))}
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
+                        <MobileDropdown
+                          item={item}
+                          isOpen={mobileActiveDropdown === item.dropdown}
+                          hasActiveDropdownItem={hasActiveDropdownItem(item.items)}
+                          isActiveLink={isActiveLink}
+                          onToggle={() => handleMobileDropdown(item.dropdown)}
+                          onNavigate={() => setIsDrawerOpen(false)}
+                        />
                       ) : (
                         <Link
                           href={item.path}

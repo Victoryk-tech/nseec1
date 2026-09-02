@@ -17,7 +17,7 @@ const ITEMS = [
     icon: BarChart3,
     title: "Education Data",
     desc: "National statistics, enrolment figures and school demographics",
-    href: "/statistics",
+    href: "/education-data",
   },
   {
     icon: FolderOpen,
@@ -41,7 +41,7 @@ const ITEMS = [
     icon: FlaskConical,
     title: "Research",
     desc: "Educational research, learning assessments and demographics data",
-    href: "/demographics",
+    href: "/education-data/demographics",
   },
   {
     icon: FileText,
