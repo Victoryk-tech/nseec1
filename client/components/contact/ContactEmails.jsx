@@ -18,7 +18,7 @@ import {
 
 const departments = [
   {
-    group: "Leadership & Management",
+    group: "Directorates",
     gradientFrom: "#24c2c2",
     gradientTo: "#1ea8a8",
     lightBg: "bg-[#24c2c2]/8",
@@ -32,36 +32,38 @@ const departments = [
     ],
   },
   {
-    group: "Directorates",
+    group: "Departments",
     gradientFrom: "#0891b2",
     gradientTo: "#0e7490",
     lightBg: "bg-cyan-50",
     iconCls: "text-cyan-600",
     badgeCls: "bg-cyan-100 text-cyan-700",
     items: [
+      { code: "HRM",    name: "Human Resource Management",          designation: "Human Resource Management Unit",                    email: "hrm@nssec.gov.ng",          icon: Users          },
+      { code: "TD&IP",  name: "Teacher Dev & Int'l Partnership",    designation: "Teacher Development & International Partnership",   email: "tdip@nssec.gov.ng",         icon: BookOpen       },
       { code: "DFA",    name: "Finance & Accounts",              designation: "Directorate of Finance & Accounts",              email: "dfa@nssec.gov.ng",    icon: Banknote      },
       { code: "DPRS",   name: "Planning, Research & Statistics", designation: "Directorate of Planning, Research & Statistics",  email: "dprs@nssec.gov.ng",   icon: BarChart2     },
       { code: "DEQA",   name: "Education Quality Assurance",     designation: "Directorate of Education Quality Assurance",     email: "deqa@nssec.gov.ng",   icon: GraduationCap },
       { code: "PPD",    name: "Physical Planning",               designation: "Physical Planning Department",                   email: "ppd@nssec.gov.ng",    icon: Landmark      },
-      { code: "BUDGET", name: "Budget",                          designation: "Deputy Director — Budget",                       email: "budget@nssec.gov.ng", icon: Calculator    },
     ],
   },
   {
-    group: "Units & Departments",
+    group: "Units",
     gradientFrom: "#0d9488",
     gradientTo: "#0f766e",
     lightBg: "bg-teal-50",
     iconCls: "text-teal-600",
     badgeCls: "bg-teal-100 text-teal-700",
     items: [
-      { code: "HRM",    name: "Human Resource Management",          designation: "Human Resource Management Unit",                    email: "hrm@nssec.gov.ng",          icon: Users          },
-      { code: "TD&IP",  name: "Teacher Dev & Int'l Partnership",    designation: "Teacher Development & International Partnership",   email: "tdip@nssec.gov.ng",         icon: BookOpen       },
+      
       { code: "REFORM", name: "Reform Dev & SERVICOM",              designation: "Reform Development & SERVICOM Unit",               email: "reform_dev@nssec.gov.ng",   icon: RefreshCw      },
       { code: "PRESS",  name: "Press & Protocol",                   designation: "Press & Protocol Unit",                            email: "press@nssec.gov.ng",        icon: Newspaper      },
       { code: "ICT",    name: "ICT Unit",                           designation: "Information & Communication Technology Unit",      email: "ict_unit@nssec.gov.ng",     icon: Monitor        },
       { code: "PROC",   name: "Procurement",                        designation: "Procurement Unit",                                 email: "procurement@nssec.gov.ng",  icon: Package        },
       { code: "LEGAL",  name: "Legal Unit",                         designation: "Legal Unit",                                       email: "legal@nssec.gov.ng",        icon: Scale          },
       { code: "AUDIT",  name: "Internal Audit",                     designation: "Internal Audit Unit",                              email: "Internal_audit@nssec.gov.ng", icon: ClipboardCheck },
+      { code: "DPRS",   name: "Planning, Research & Statistics", designation: "Directorate of Planning, Research & Statistics",  email: "dprs@nssec.gov.ng",   icon: BarChart2     },
+      { code: "BUDGET", name: "Budget",                          designation: "Deputy Director — Budget",                       email: "budget@nssec.gov.ng", icon: Calculator   },
     ],
   },
 ];

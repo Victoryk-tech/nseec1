@@ -84,7 +84,7 @@ export const DEPARTMENTS = [
     head: "Mr. Saleh Bature",
     headTitle: "Director, Human Resource Management",
     email: "hrm@nssec.gov.ng",
-    photo: "/about/bature.jpg",
+    photo: "/nssec.jpeg",
     tagline:
       "Building a Capable, Motivated and Professionally Developed Workforce",
     description:

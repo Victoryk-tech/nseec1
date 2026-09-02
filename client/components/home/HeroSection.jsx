@@ -5,9 +5,9 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 const STATS = [
-  { value: "10,000+", label: "Schools Nationwide" },
+  { value: "40,000+", label: "Schools Nationwide" },
   { value: "36", label: "States & FCT" },
-  { value: "1M+", label: "Students Reached" },
+  { value: "5M+", label: "Students Reached" },
   { value: "6,000+", label: "Teachers Trained" },
 ];
 

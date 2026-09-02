@@ -27,7 +27,7 @@ const DEPARTMENT_HEADS = [
     title: "Head, Human Resource Management",
     department: "Human Resource Management Department",
     email: "hrm@nssec.gov.ng",
-    photo: "/about/bature.jpg",
+    photo: "/nssec.jpeg",
     code: "HRM",
   },
   {

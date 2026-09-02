@@ -3,9 +3,9 @@ import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 const STATS = [
-  { value: 10000, suffix: "+", label: "Schools Nationwide", desc: "Senior secondary schools across all 36 states and FCT" },
+  { value: 40000, suffix: "+", label: "Schools Nationwide", desc: "Senior secondary schools across all 36 states and FCT" },
   { value: 36, suffix: "", label: "States Covered", desc: "Every state and the Federal Capital Territory reached" },
-  { value: 1, suffix: "M+", label: "Students Impacted", desc: "Students benefiting from NSSEC interventions" },
+  { value: 5, suffix: "M+", label: "Students Impacted", desc: "Students benefiting from NSSEC interventions" },
   { value: 6000, suffix: "+", label: "Teachers Trained", desc: "Educators equipped with 21st-century teaching skills" },
 ];
 

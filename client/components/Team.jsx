@@ -108,7 +108,7 @@ const Team = () => {
     {
       name: "Head, Human Resource Management Department",
       head: "Mr. Saleh Bature",
-      image: "/bature.jpg",
+      image: "/nssec.jpeg",
       description: "Managing public communications and stakeholder relations.",
       email: "bature@nssec.gov.ng",
       phone: "++234 000 000 0000",
