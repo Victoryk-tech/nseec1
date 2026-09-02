@@ -66,12 +66,12 @@ const Team = () => {
       phone: "+234 000 000 0000",
     },
     {
-      name: "Head, Physical planning unit",
-      head: "Arc. Maimuna Lami",
+      name: "Head, Physical Planning and Development Department",
+      head: "Arc. Maimuna Umar, FNIA",
       image: "/nssec.jpeg",
       description:
-        "Managing procurement processes and contract administration.",
-      email: "lami@nssec.gov.ng",
+        "Architectural, engineering, and infrastructural oversight for senior secondary schools nationwide.",
+      email: "ppd@nssec.gov.ng",
       phone: "+234 000 000 0000",
     },
     {
@@ -133,7 +133,7 @@ const Team = () => {
     },
     {
       name: "HEAD, TEACHER DEVELOPMENT AND INTERNATIONAL PARTNERSHIP DEPARTMENT",
-      head: "Dr PARA DANJUMA",
+      head: "Dr. PARA DANJUMA",
       image: "/about/para-danjuma.png",
       description:
         "Infrastructure planning and facility development oversight.",

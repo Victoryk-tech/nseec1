@@ -8,7 +8,7 @@ const DIRECT_REPORTS = [
   { label: "Internal Audit Unit", email: "Internal_audit@nssec.gov.ng" },
   { label: "Procurement Unit", email: "procurement@nssec.gov.ng" },
   { label: "Legal Unit", email: "legal@nssec.gov.ng" },
-  { label: "Physical Planning Department", email: "ppd@nssec.gov.ng" },
+  { label: "Physical Planning and Development Department", email: "ppd@nssec.gov.ng" },
 ];
 
 const RESPONSIBILITIES = [
@@ -22,14 +22,14 @@ const RESPONSIBILITIES = [
 ];
 
 const ACHIEVEMENTS = [
-  "Strategic leadership in NSSEC intervention projects across beneficiary States and the FCT.",
-  "Strengthened collaboration with State Ministries of Education and development partners.",
-  "Data-driven planning through improved education management information systems.",
-  "Facilitation of teacher capacity-building initiatives improving instructional quality.",
+  "Provides strategic leadership in NSSEC intervention projects across beneficiary States and the FCT.",
+  "Strengthen collaboration with State Ministries of Education and development partners.",
+  "Promotes data-driven planning through improved Education Management Information Systems (EMIS).",
+  "Facilitates teacher capacity-building initiatives improving instructional quality.",
   "Oversight of construction, rehabilitation, and equipping of educational infrastructure.",
-  "Enhancement of transparency, accountability, and compliance in Commission operations.",
-  "Coordination of policy dialogues, workshops, and advocacy programmes on access and quality.",
-  "Support for innovative initiatives promoting STEAM, TVET, and digital skills acquisition.",
+  "Enhance transparency, accountability, and compliance in Commission operations.",
+  "Coordinate policy dialogues, workshops, and advocacy programmes on access and quality.",
+  "Supports innovative initiatives promoting STEAM, TVET, and digital skills acquisition.",
 ];
 
 const ExecutiveSecretary = () => (
@@ -128,7 +128,7 @@ const ExecutiveSecretary = () => (
                 Executive Secretary&apos;s Office (ESO)
               </h2>
               <p className="text-gray-600 text-base leading-relaxed mb-4">
-                The Executive Secretary&apos;s Office (ESO) is the administrative seat of the National Senior Secondary Education Commission. It provides strategic leadership, policy direction, coordination, and oversight for the effective implementation of the Commission&apos;s mandate in advancing quality senior secondary education in Nigeria.
+                The Executive Secretary&apos;s Office (ESO) is the administrative seat of the National Senior Secondary Education Commission. It provides strategic leadership, policy direction, coordination, and oversight for the effective implementation of the Commission&apos;s mandate in advancing quality Senior Secondary Education in Nigeria.
               </p>
               <p className="text-gray-600 text-base leading-relaxed">
                 The Executive Secretary statutorily coordinates the implementation of the Commission&apos;s mandates as provided in the NSSEC Act, and is responsible for the planning, execution, monitoring, and evaluation of all programmes and interventions aimed at improving the quality and accessibility of senior secondary education across the country.

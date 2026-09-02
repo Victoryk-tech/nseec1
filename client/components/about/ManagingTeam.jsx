@@ -47,21 +47,21 @@ const DEPARTMENT_HEADS = [
     code: "DPRS",
   },
   {
-    name: "Dr Para Danjuma",
+    name: "Dr. Para Danjuma",
     title: "Head, Teacher Development & International Partnership",
     department: "Teacher Development & International Partnership (TD&IP)",
     email: "tdip@nssec.gov.ng",
     photo: "/about/para-danjuma.png",
     code: "TD&IP",
   },
-  // {
-  //   name: "Arc. Maimuna Umar, FNIA",
-  //   title: "Head, Physical Planning Department",
-  //   department: "Physical Planning Department (PPD)",
-  //   email: "ppd@nssec.gov.ng",
-  //   photo: "/about/arc-maimuna-umar.jpg",
-  //   code: "PPD",
-  // },
+  {
+    name: "Arc. Maimuna Umar, FNIA",
+    title: "Head, Physical Planning and Development Department",
+    department: "Physical Planning and Development Department (PPD)",
+    email: "ppd@nssec.gov.ng",
+    photo: "/about/arc-maimuna-umar.jpg",
+    code: "PPD",
+  },
 ];
 
 const UNIT_HEADS = [
@@ -96,14 +96,6 @@ const UNIT_HEADS = [
     email: "Internal_audit@nssec.gov.ng",
     photo: "/about/aduku.jpg",
     code: "AUDIT",
-  },
-  {
-    name: "Arc. Maimuna Umar, FNIA",
-    title: "Head, Physical Planning Unit",
-    department: "Physical Planning Unit",
-    email: "ppd@nssec.gov.ng",
-    photo: "/about/arc-maimuna-umar.jpg",
-    code: "PPD",
   },
   {
     name: "Abdulazeez Abdulkadeer Maikanti",

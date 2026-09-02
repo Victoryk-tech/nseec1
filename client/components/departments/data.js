@@ -227,7 +227,7 @@ export const DEPARTMENTS = [
     slug: "planning-research-statistics",
     code: "DPRS",
     name: "Directorate of Planning, Research & Statistics",
-    short: "Planning & Research",
+    short: "Planning, Research & Statistics",
     path: "/departments/planning-research-statistics",
     head: "Usman Abubakar Bokani",
     headTitle: "Director, Planning, Research & Statistics",
@@ -303,9 +303,9 @@ export const DEPARTMENTS = [
     slug: "teacher-development",
     code: "TD&IP",
     name: "Teacher Development & International Partnership Department",
-    short: "Teacher Development",
+    short: "Teacher Development & International Partnership",
     path: "/departments/teacher-development",
-    head: "Dr Para Danjuma",
+    head: "Dr. Para Danjuma",
     headTitle: "Director, Teacher Development & International Partnership",
     email: "tdip@nssec.gov.ng",
     photo: "/about/para-danjuma.png",
@@ -378,17 +378,17 @@ export const DEPARTMENTS = [
   {
     slug: "physical-planning",
     code: "PPD",
-    name: "Physical Planning Department",
-    short: "Physical Planning",
+    name: "Physical Planning and Development Department",
+    short: "Physical Planning & Development",
     path: "/departments/physical-planning",
     head: "Arc. Maimuna Umar, FNIA",
-    headTitle: "Director, Physical Planning",
+    headTitle: "Director, Physical Planning and Development",
     email: "ppd@nssec.gov.ng",
     photo: "/about/arc-maimuna-umar.jpg",
     tagline:
       "Building Safe, Functional and Inspiring School Environments Across Nigeria",
     description:
-      "The Physical Planning Department is responsible for providing architectural, engineering, and infrastructural oversight that ensures senior secondary schools across Nigeria are built, maintained, and upgraded to national safety and functionality standards. It develops master plans, school facility guidelines, and construction standards that guide states, local governments, and development partners in delivering quality school infrastructure. By integrating modern design principles with sustainability and inclusivity considerations, the Department creates learning environments that inspire students and facilitate effective teaching.",
+      "The Physical Planning and Development Department is responsible for providing architectural, engineering, and infrastructural oversight that ensures senior secondary schools across Nigeria are built, maintained, and upgraded to national safety and functionality standards. It develops master plans, school facility guidelines, and construction standards that guide states, local governments, and development partners in delivering quality school infrastructure. By integrating modern design principles with sustainability and inclusivity considerations, the Department creates learning environments that inspire students and facilitate effective teaching.",
     mandate:
       "To plan, design, supervise, and regulate the physical development and maintenance of senior secondary school facilities across Nigeria, ensuring that all school infrastructure meets approved national standards for safety, functionality, accessibility, and environmental sustainability.",
     functions: [

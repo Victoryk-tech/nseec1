@@ -113,7 +113,7 @@ async function compressPdfWithGhostscript(inputPath, preset, gsBin) {
         `-sOutputFile=${outPath}`,
         inputPath,
       ],
-      { timeout: 180_000, maxBuffer: 1024 * 1024 * 10 }
+      { timeout: 900_000, maxBuffer: 1024 * 1024 * 10 } // 15 min — a large scanned PDF (100MB+) can genuinely take this long
     );
     return outPath;
   } catch (err) {

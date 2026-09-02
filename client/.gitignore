@@ -35,6 +35,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# publication PDFs — served from disk locally but too large for git
+# (real files live under client/public/publications/, uploaded to
+# Cloudinary via the dashboard; git only needs to know they don't belong)
+public/publications/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

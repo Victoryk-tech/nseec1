@@ -11,6 +11,18 @@ const start = async () => {
     logger.info(`NSSEC Dashboard Server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
   });
 
+  // Node's http.Server defaults to a 5-minute requestTimeout, which is fine
+  // for normal API calls but too short for large publication uploads —
+  // compressing a big scanned PDF (Ghostscript) can legitimately take
+  // several minutes. Disabled here since this is an internal, auth-gated
+  // server already protected by uploadLimiter, not a public-facing API
+  // that needs this as a DoS safeguard.
+  server.requestTimeout = 0;
+
+  server.on("error", (err) => {
+    logger.error("Server error:", err);
+  });
+
   const shutdown = (signal) => {
     logger.info(`${signal} received — shutting down gracefully`);
     server.close(() => {

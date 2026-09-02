@@ -153,7 +153,7 @@ const jsonLd = {
         "@type": "Person",
         name: "Maimuna Umar",
         honorificSuffix: "FNIA",
-        jobTitle: "Head, Physical Planning Department",
+        jobTitle: "Head, Physical Planning and Development Department",
         worksFor: {
           "@type": "Organization",
           name: "National Senior Secondary Education Commission",

@@ -13,7 +13,7 @@ const DIRECT_REPORTS = [
   { code: "IA", label: "Internal Audit Unit", email: "Internal_audit@nssec.gov.ng" },
   { code: "PROC", label: "Procurement Unit", email: "procurement@nssec.gov.ng" },
   { code: "LGL", label: "Legal Unit", email: "legal@nssec.gov.ng" },
-  { code: "PPD", label: "Physical Planning Dept", email: "ppd@nssec.gov.ng" },
+  { code: "PPD", label: "Physical Planning & Development Dept", email: "ppd@nssec.gov.ng" },
 ];
 
 const DEPARTMENTS = [
@@ -245,7 +245,7 @@ const Organogram = () => (
             },
             {
               code: "PPD",
-              title: "Physical Planning Department",
+              title: "Physical Planning and Development Department",
               color: "#166534",
               email: "ppd@nssec.gov.ng",
               functions: [
@@ -304,7 +304,7 @@ const Organogram = () => (
           {[
             {
               heading: "Executive Secretary",
-              body: "Dr. Iyela Ajayi provides strategic leadership. Four units report directly to the ES: Internal Audit, Procurement, Legal, and Physical Planning.",
+              body: "Dr. Iyela Ajayi provides strategic leadership. Four units/departments report directly to the ES: Internal Audit, Procurement, Legal, and Physical Planning and Development.",
               color: "#24c2c2",
             },
             {

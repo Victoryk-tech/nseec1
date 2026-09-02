@@ -44,7 +44,7 @@ const departments = [
       { code: "DFA",    name: "Finance & Accounts",              designation: "Directorate of Finance & Accounts",              email: "dfa@nssec.gov.ng",    icon: Banknote      },
       { code: "DPRS",   name: "Planning, Research & Statistics", designation: "Directorate of Planning, Research & Statistics",  email: "dprs@nssec.gov.ng",   icon: BarChart2     },
       { code: "DEQA",   name: "Education Quality Assurance",     designation: "Directorate of Education Quality Assurance",     email: "deqa@nssec.gov.ng",   icon: GraduationCap },
-      { code: "PPD",    name: "Physical Planning",               designation: "Physical Planning Department",                   email: "ppd@nssec.gov.ng",    icon: Landmark      },
+      { code: "PPD",    name: "Physical Planning & Development", designation: "Physical Planning and Development Department",   email: "ppd@nssec.gov.ng",    icon: Landmark      },
     ],
   },
   {
