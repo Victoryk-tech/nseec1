@@ -62,7 +62,6 @@ const departments = [
       { code: "PROC",   name: "Procurement",                        designation: "Procurement Unit",                                 email: "procurement@nssec.gov.ng",  icon: Package        },
       { code: "LEGAL",  name: "Legal Unit",                         designation: "Legal Unit",                                       email: "legal@nssec.gov.ng",        icon: Scale          },
       { code: "AUDIT",  name: "Internal Audit",                     designation: "Internal Audit Unit",                              email: "Internal_audit@nssec.gov.ng", icon: ClipboardCheck },
-      { code: "DPRS",   name: "Planning, Research & Statistics", designation: "Directorate of Planning, Research & Statistics",  email: "dprs@nssec.gov.ng",   icon: BarChart2     },
       { code: "BUDGET", name: "Budget",                          designation: "Deputy Director — Budget",                       email: "budget@nssec.gov.ng", icon: Calculator   },
     ],
   },
