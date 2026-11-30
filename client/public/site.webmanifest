@@ -1,0 +1,12 @@
+{
+  "name": "National Senior Secondary Education Commission",
+  "short_name": "NSSEC",
+  "description": "Regulatory body overseeing and standardizing senior secondary education in Nigeria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/nssec.jpeg", "sizes": "any", "type": "image/jpeg" }
+  ]
+}
