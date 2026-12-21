@@ -15,7 +15,7 @@ function useCardLinkProps(post) {
           href: getPressReleaseHref(post),
           target: "_blank",
           rel: "noopener noreferrer",
-          onClick: () => trackPressReleaseView(post.slug?.current),
+          onClick: () => trackPressReleaseView(post._id),
         }
       : { href: getPressReleaseHref(post) },
   };
@@ -36,7 +36,7 @@ export function RelatedSideCard({ post }) {
             alt={post.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
-            unoptimized
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         )}
       </div>
@@ -49,7 +49,7 @@ export function RelatedSideCard({ post }) {
         <p className="text-xs font-semibold text-gray-800 line-clamp-2 leading-snug group-hover:text-[#24c2c2] transition-colors mt-0.5">
           {post.title}
         </p>
-        <p className="text-[10px] text-gray-400 mt-1">{formatDate(post.publishedAt || post._createdAt)}</p>
+        <p className="text-[10px] text-gray-400 mt-1">{formatDate(post.publishedAt || post.createdAt)}</p>
       </div>
     </Tag>
   );
@@ -72,7 +72,7 @@ export function RelatedBottomCard({ post }) {
             alt={post.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-500"
-            unoptimized
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#24c2c2]/10 to-[#0e4f6b]/10 flex items-center justify-center">

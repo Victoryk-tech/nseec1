@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import {
   Twitter, Facebook, Instagram, Linkedin, Youtube,
-  MapPin, Mail, Phone, Clock, Send,
+  MapPin, Mail, Phone, Clock, Send, ArrowUp, ArrowUpRight,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSubscriberStore } from "@/store/subscriberStore";
+
+const SITE_URL = "https://nssec.gov.ng";
 
 const SOCIAL = [
   { icon: Twitter, href: "https://twitter.com/nssec_ng", label: "Twitter" },
@@ -42,23 +44,101 @@ const RESOURCE_LINKS = [
   { href: "/media", label: "Media & News" },
 ];
 
-const CONTACT_INFO = [
-  { icon: MapPin, value: "Plot 14 Yobe Close, Maitama, Abuja, FCT" },
-  { icon: Mail, value: "admin@nssec.gov.ng", href: "mailto:admin@nssec.gov.ng" },
-  { icon: Phone, value: "+234 905 555 7119", href: "tel:+2349055557119" },
-  { icon: Clock, value: "Mon – Fri: 8:00am – 5:00pm" },
+const NAV_GROUPS = [
+  { id: "footer-about", title: "About NSSEC", links: QUICK_LINKS },
+  { id: "footer-programmes", title: "Programmes", links: PROGRAMME_LINKS },
+  { id: "footer-resources", title: "Resources", links: RESOURCE_LINKS },
 ];
+
+const CONTACT_INFO = [
+  {
+    icon: MapPin,
+    label: "Head Office",
+    value: "Plot 14 Yobe Close, Maitama, Abuja, FCT",
+    href: "https://www.google.com/maps/search/?api=1&query=Plot+14+Yobe+Close+Maitama+Abuja",
+    external: true,
+  },
+  { icon: Mail, label: "Email", value: "admin@nssec.gov.ng", href: "mailto:admin@nssec.gov.ng" },
+  { icon: Phone, label: "Phone", value: "+234 905 555 7119", href: "tel:+2349055557119" },
+  { icon: Clock, label: "Office Hours", value: "Mon – Fri: 8:00am – 5:00pm" },
+];
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "GovernmentOrganization",
+  name: "National Senior Secondary Education Commission",
+  alternateName: "NSSEC",
+  url: SITE_URL,
+  logo: `${SITE_URL}/nssec.jpeg`,
+  description:
+    "Nigeria's federal regulatory body established to standardize, fund, and advise on senior secondary education across all 36 states and the FCT.",
+  email: "admin@nssec.gov.ng",
+  telephone: "+234 905 555 7119",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Plot 14 Yobe Close, Maitama",
+    addressLocality: "Abuja",
+    addressRegion: "FCT",
+    addressCountry: "NG",
+  },
+  openingHours: "Mo-Fr 08:00-17:00",
+  sameAs: SOCIAL.map((s) => s.href),
+};
 
 function FooterLink({ href, label }) {
   return (
     <li>
       <Link
         href={href}
-        className="text-gray-400 hover:text-[#24c2c2] text-sm transition-colors duration-200 inline-flex items-center gap-1.5 group"
+        className="group inline-flex items-center text-sm text-gray-400 hover:text-white focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24c2c2] rounded transition-colors duration-300"
       >
-        <span className="w-1 h-1 bg-gray-600 rounded-full group-hover:bg-[#24c2c2] transition-colors" />
+        <span
+          aria-hidden="true"
+          className="h-px w-0 mr-0 bg-[#24c2c2] group-hover:w-3 group-hover:mr-2 group-focus-visible:w-3 group-focus-visible:mr-2 transition-all duration-300"
+        />
         {label}
       </Link>
+    </li>
+  );
+}
+
+function ContactCard({ icon: Icon, label, value, href, external }) {
+  const inner = (
+    <>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#24c2c2]/25 to-[#24c2c2]/5 ring-1 ring-[#24c2c2]/25 text-[#24c2c2] group-hover:from-[#24c2c2] group-hover:to-[#1da8a8] group-hover:text-[#031010] transition-all duration-300">
+        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#24c2c2]/80">
+          {label}
+        </span>
+        <span className="mt-1 block text-sm leading-snug text-gray-200 break-words">{value}</span>
+      </span>
+      {href && (
+        <ArrowUpRight
+          className="h-4 w-4 shrink-0 text-white/20 group-hover:text-[#24c2c2] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300"
+          aria-hidden="true"
+        />
+      )}
+    </>
+  );
+
+  const base =
+    "group flex items-start gap-4 h-full rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-sm transition-all duration-300";
+
+  return (
+    <li>
+      {href ? (
+        <a
+          href={href}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          className={`${base} hover:border-[#24c2c2]/40 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24c2c2]`}
+        >
+          {inner}
+        </a>
+      ) : (
+        <div className={base}>{inner}</div>
+      )}
     </li>
   );
 }
@@ -113,9 +193,19 @@ export default function Footer() {
     setTimeout(() => setMessage(""), 6000);
   };
 
+  const scrollToTop = () => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   return (
-    <footer className="bg-[#040e0e]">
-      {/* ── Newsletter Banner ── */}
+    <footer className="bg-[#030808]" aria-labelledby="site-footer-heading">
+      <h2 id="site-footer-heading" className="sr-only">
+        NSSEC site footer
+      </h2>
+
+      {/* ── Newsletter Banner (unchanged) ── */}
       <div className="bg-[#082c2c] border-b border-white/8">
         <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-12 sm:py-14">
           <div className="grid lg:grid-cols-2 gap-10 items-center">
@@ -179,7 +269,10 @@ export default function Footer() {
               </div>
 
               {message && (
-                <p className={`text-[11px] font-medium ${isSuccess ? "text-green-400" : "text-red-400"}`}>
+                <p
+                  role="status"
+                  className={`text-[11px] font-medium ${isSuccess ? "text-green-400" : "text-red-400"}`}
+                >
                   {message}
                 </p>
               )}
@@ -188,140 +281,194 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* ── Main Grid ── */}
-      <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-16 sm:py-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 xl:gap-14">
-          {/* Brand column */}
-          <div className="lg:col-span-2 space-y-7">
-            {/* Logo */}
-            <Link href="/" className="inline-flex items-center gap-4">
-              <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-white/15">
-                <Image src="/nssec.jpeg" alt="NSSEC Logo" fill className="object-cover" sizes="56px" />
-              </div>
-              <div>
-                <p className="text-white font-extrabold text-xl leading-none">NSSEC</p>
-                <p className="text-[#24c2c2] text-xs font-medium mt-0.5">nssec.gov.ng</p>
-              </div>
-            </Link>
+      {/* ── Redesigned Main Footer ── */}
+      <div className="relative isolate overflow-hidden">
+        {/* Atmosphere: glow, dot grid, top hairline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_50%_0%,rgba(36,194,194,0.13),transparent_70%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#24c2c2]/60 to-transparent"
+        />
 
-            <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
-              The National Senior Secondary Education Commission — Nigeria&apos;s federal
-              regulatory body established to standardize, fund, and advise on senior
-              secondary education across all 36 states and the FCT.
-            </p>
-
-            <p className="text-gray-500 text-sm leading-relaxed max-w-xs">
-              Our mission: to produce graduates equipped with life skills and academic
-              qualifications that meet international standards.
-            </p>
-
-            {/* Social icons */}
-            <div className="flex items-center gap-2.5">
-              {SOCIAL.map(({ icon: Icon, href, label }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="w-9 h-9 bg-white/8 border border-white/10 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#24c2c2] hover:text-white hover:border-[#24c2c2] transition-all duration-200"
-                >
-                  <Icon size={15} />
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Quick Links */}
-          <div>
-            <h4 className="text-white font-bold text-sm uppercase tracking-widest mb-5">
-              About NSSEC
-            </h4>
-            <ul className="space-y-3">
-              {QUICK_LINKS.map((l) => (
-                <FooterLink key={l.href} {...l} />
+        <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 pt-14 sm:pt-20">
+          {/* Contact cards */}
+          <address className="not-italic">
+            <h3 className="sr-only">Contact NSSEC</h3>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+              {CONTACT_INFO.map((c) => (
+                <ContactCard key={c.label} {...c} />
               ))}
             </ul>
-          </div>
+          </address>
 
-          {/* Programmes */}
-          <div>
-            <h4 className="text-white font-bold text-sm uppercase tracking-widest mb-5">
-              Programmes
-            </h4>
-            <ul className="space-y-3">
-              {PROGRAMME_LINKS.map((l) => (
-                <FooterLink key={l.href} {...l} />
-              ))}
-            </ul>
-          </div>
+          {/* Brand + navigation */}
+          <div className="mt-14 sm:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 xl:gap-16">
+            {/* Brand */}
+            <div className="lg:col-span-4 space-y-7">
+              <Link
+                href="/"
+                aria-label="NSSEC – National Senior Secondary Education Commission, home"
+                className="inline-flex items-center gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24c2c2] rounded-xl"
+              >
+                <span className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-2xl ring-1 ring-white/15 group-hover:ring-[#24c2c2]/60 shadow-[0_0_40px_-8px_rgba(36,194,194,0.45)] transition-all duration-300">
+                  <Image src="/nssec.jpeg" alt="NSSEC logo" fill className="object-cover" sizes="64px" />
+                </span>
+                <span>
+                  <span className="block text-white font-extrabold text-2xl leading-none tracking-tight">
+                    NSSEC
+                  </span>
+                  <span className="mt-1.5 block text-[#24c2c2] text-xs font-medium tracking-wide">
+                    nssec.gov.ng
+                  </span>
+                </span>
+              </Link>
 
-          {/* Resources + Contact */}
-          <div className="space-y-10">
-            {/* Resources */}
-            <div>
-              <h4 className="text-white font-bold text-sm uppercase tracking-widest mb-5">
-                Resources
-              </h4>
-              <ul className="space-y-3">
-                {RESOURCE_LINKS.map((l) => (
-                  <FooterLink key={l.href} {...l} />
+              <p className="text-gray-400 text-sm leading-relaxed max-w-sm">
+                The National Senior Secondary Education Commission — Nigeria&apos;s federal
+                regulatory body established to standardize, fund, and advise on senior
+                secondary education across all 36 states and the FCT.
+              </p>
+
+              <blockquote className="border-l-2 border-[#24c2c2]/60 pl-4 max-w-sm">
+                <p className="text-gray-300 text-sm leading-relaxed italic">
+                  Our mission: to produce graduates equipped with life skills and academic
+                  qualifications that meet international standards.
+                </p>
+              </blockquote>
+
+              <ul className="flex flex-wrap gap-2" aria-label="NSSEC at a glance">
+                {["36 States & FCT", "Federal Regulatory Body"].map((chip) => (
+                  <li
+                    key={chip}
+                    className="rounded-full border border-[#24c2c2]/25 bg-[#24c2c2]/[0.07] px-3 py-1 text-[11px] font-medium text-[#7fe0e0]"
+                  >
+                    {chip}
+                  </li>
                 ))}
               </ul>
-            </div>
 
-            {/* Contact */}
-            <div>
-              <h4 className="text-white font-bold text-sm uppercase tracking-widest mb-5">
-                Contact
-              </h4>
-              <ul className="space-y-4">
-                {CONTACT_INFO.map((c, i) => {
-                  const Icon = c.icon;
-                  return (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className="w-7 h-7 bg-[#24c2c2]/15 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
-                        <Icon className="w-3.5 h-3.5 text-[#24c2c2]" />
-                      </div>
-                      {c.href ? (
-                        <a href={c.href} className="text-gray-400 text-xs leading-relaxed hover:text-[#24c2c2] transition-colors break-words">
-                          {c.value}
-                        </a>
-                      ) : (
-                        <p className="text-gray-400 text-xs leading-relaxed">{c.value}</p>
-                      )}
+              {/* Social */}
+              <div>
+                <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">
+                  Follow us
+                </p>
+                <ul className="flex flex-wrap items-center gap-2.5">
+                  {SOCIAL.map(({ icon: Icon, href, label }) => (
+                    <li key={label}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`NSSEC on ${label}`}
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-gray-400 hover:-translate-y-0.5 hover:border-[#24c2c2] hover:bg-[#24c2c2] hover:text-[#031010] hover:shadow-lg hover:shadow-[#24c2c2]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24c2c2] transition-all duration-300"
+                      >
+                        <Icon size={16} aria-hidden="true" />
+                      </a>
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Link columns */}
+            <div className="lg:col-span-8 grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-12">
+              {NAV_GROUPS.map((group, idx) => (
+                <nav
+                  key={group.id}
+                  aria-labelledby={group.id}
+                  className={idx === 2 ? "min-[480px]:col-span-2 md:col-span-1" : ""}
+                >
+                  <h3
+                    id={group.id}
+                    className="flex items-center gap-3 text-white font-bold text-xs uppercase tracking-[0.22em] mb-6"
+                  >
+                    <span aria-hidden="true" className="h-px w-6 bg-[#24c2c2]" />
+                    {group.title}
+                  </h3>
+                  <ul className="space-y-3.5">
+                    {group.links.map((l) => (
+                      <FooterLink key={l.href} {...l} />
+                    ))}
+                  </ul>
+                </nav>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Oversized watermark wordmark */}
+        <div
+          aria-hidden="true"
+          className="relative mt-14 sm:mt-20 h-[15vw] max-h-[13rem] overflow-hidden select-none pointer-events-none"
+        >
+          <p className="text-center font-black leading-[0.8] tracking-tighter text-[24vw] sm:text-[20vw] 2xl:text-[19rem] bg-gradient-to-b from-[#24c2c2]/25 via-white/[0.05] to-transparent bg-clip-text text-transparent">
+            NSSEC
+          </p>
+        </div>
+
+        {/* Bottom bar */}
+        <div className="relative border-t border-white/[0.08] bg-[#020606]/80 backdrop-blur-sm">
+          <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-6">
+            <div className="flex flex-col lg:flex-row items-center justify-between gap-5 text-xs text-gray-500">
+              <small className="text-xs text-center lg:text-left leading-relaxed">
+                © {new Date().getFullYear()} National Senior Secondary Education Commission
+                (NSSEC). All rights reserved.
+              </small>
+
+              <p className="text-center">
+                Website designed by{" "}
+                <a
+                  href="https://coderina.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#24c2c2] hover:underline font-medium"
+                >
+                  Coderina EdTech Foundation
+                </a>
+              </p>
+
+              <div className="flex items-center gap-6">
+                <nav aria-label="Footer quick links">
+                  <ul className="flex items-center gap-5">
+                    {[
+                      { href: "/contact", label: "Contact" },
+                      { href: "/publications", label: "Publications" },
+                      { href: "/media", label: "Media" },
+                    ].map((l) => (
+                      <li key={l.href}>
+                        <Link href={l.href} className="hover:text-[#24c2c2] transition-colors">
+                          {l.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+                <button
+                  type="button"
+                  onClick={scrollToTop}
+                  aria-label="Back to top"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-gray-400 hover:border-[#24c2c2] hover:bg-[#24c2c2] hover:text-[#031010] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24c2c2] transition-all duration-300"
+                >
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── Divider ── */}
-      <div className="border-t border-white/8" />
-
-      {/* ── Bottom bar ── */}
-      <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16 py-6">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
-          <p>
-            © {new Date().getFullYear()} National Senior Secondary Education Commission (NSSEC).
-            All rights reserved.
-          </p>
-          <p>
-            Website designed by{" "}
-            <a href="https://coderina.org" target="_blank" rel="noopener noreferrer" className="text-[#24c2c2] hover:underline font-medium">
-              Coderina EdTech Foundation
-            </a>
-          </p>
-          <div className="flex items-center gap-4">
-            <Link href="/contact" className="hover:text-[#24c2c2] transition-colors">Contact</Link>
-            <Link href="/publications" className="hover:text-[#24c2c2] transition-colors">Publications</Link>
-            <Link href="/media" className="hover:text-[#24c2c2] transition-colors">Media</Link>
-          </div>
-        </div>
-      </div>
+      {/* Structured data for search engines */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+      />
     </footer>
   );
 }

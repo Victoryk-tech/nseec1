@@ -1,7 +1,7 @@
-import {useEffect, useMemo, useState} from 'react'
+import {useState} from 'react'
 import Link from 'next/link'
 import {ArrowLeft, Bookmark, BookOpen, TrendingUp} from 'lucide-react'
-import {useNssecNewsStore} from '@/store/nssecNewsStore'
+import {useTrackedViews} from '@/lib/api/content'
 import ReadingProgress from './ReadingProgress'
 import BackToTop from './BackToTop'
 import HeroSection from './HeroSection'
@@ -12,48 +12,19 @@ import ShareButtons from './ShareButtons'
 import RelatedNews from './RelatedNews'
 import NewsSidebar from './NewsSidebar'
 import TableOfContents from './TableOfContents'
-import ArticleSkeleton from './ArticleSkeleton'
-import {calcReadTime, extractHeadings, formatViews} from './utils'
+import {formatViews} from './utils'
 
-export default function NssecNews({slug}) {
-  const {fetchPost, post, related, isDetailLoading, clearPost} = useNssecNewsStore()
-  const [views, setViews] = useState(0)
+/**
+ * Full article. `post` and `related` are rendered on the server (getStaticProps),
+ * so the complete text is in the HTML search engines index.
+ */
+export default function NewsArticlePage({post, related = []}) {
+  const views = useTrackedViews(post)
   const [bookmarked, setBookmarked] = useState(false)
 
-  useEffect(() => {
-    if (!slug) return
-    clearPost()
-    fetchPost(slug)
-  }, [slug, fetchPost, clearPost])
-
-  useEffect(() => {
-    if (post) setViews(post.views || 0)
-  }, [post])
-
-  // Increment view count once per session
-  useEffect(() => {
-    if (!slug) return
-    const key = `nssec_viewed_${slug}`
-    if (sessionStorage.getItem(key)) return
-    sessionStorage.setItem(key, '1')
-    fetch(`/api/views/${slug}?type=nssecnews`, {method: 'POST'})
-      .then((r) => r.json())
-      .then((d) => {
-        const v = d?.results?.[0]?.document?.views
-        if (v !== undefined) setViews(v)
-      })
-      .catch(() => {})
-  }, [slug])
-
-  const body = post?.body || post?.content
-  const readTime = useMemo(
-    () => post?.readingTime || calcReadTime(body),
-    [post?.readingTime, body],
-  )
-  const headings = useMemo(() => extractHeadings(body), [body])
-  const pageUrl = `/media/nssec-news/${slug}`
-
-  if (isDetailLoading) return <ArticleSkeleton />
+  const readTime = post?.readingTime || 1
+  const headings = post?.toc || []
+  const pageUrl = `/media/nssec-news/${post?.slug}`
 
   if (!post) {
     return (
@@ -121,7 +92,7 @@ export default function NssecNews({slug}) {
               <TableOfContents headings={headings} variant="mobile" />
 
               {/* Article body */}
-              <ArticleContent body={body} />
+              <ArticleContent html={post.bodyHtml} />
 
               {/* Author card — mobile only */}
               <AuthorInfo author={post.author} variant="inline" />

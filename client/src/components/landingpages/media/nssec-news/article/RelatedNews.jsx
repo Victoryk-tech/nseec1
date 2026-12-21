@@ -21,7 +21,7 @@ function RelatedCard({post}) {
 
   return (
     <Link
-      href={`/media/nssec-news/${post.slug?.current}`}
+      href={`/media/nssec-news/${post.slug}`}
       className="group flex flex-col bg-white border border-gray-100 rounded-2xl overflow-hidden hover:border-[#24c2c2]/40 hover:shadow-lg transition-all duration-200"
     >
       <div className="relative w-full h-44 overflow-hidden bg-gray-100">
@@ -31,7 +31,7 @@ function RelatedCard({post}) {
             alt={post.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-500"
-            unoptimized
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#24c2c2]/20 to-[#0e4f6b]/20 flex items-center justify-center">

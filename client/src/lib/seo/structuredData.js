@@ -51,7 +51,7 @@ export function websiteSchema() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${BASE}/#website`,
-    name: "NSSEC - National Senior Secondary Education Commission",
+    name: "NSSEC | National Senior Secondary Education Commission",
     url: BASE,
     publisher: { "@id": `${BASE}/#organization` },
     inLanguage: "en-NG",
@@ -61,26 +61,48 @@ export function websiteSchema() {
 /**
  * @param {{ title: string, description: string, imageUrl?: string, publishedAt?: string, slug: string, author?: string, hashtags?: string[] }} post
  */
-export function newsArticleSchema({ title, description, imageUrl, publishedAt, slug, author, hashtags = [] }) {
+const PUBLISHER = {
+  "@type": "GovernmentOrganization",
+  "@id": `${BASE}/#organization`,
+  name: "National Senior Secondary Education Commission (NSSEC)",
+  logo: { "@type": "ImageObject", url: `${BASE}/nssec.jpeg` },
+};
+
+export function newsArticleSchema({
+  title, description, imageUrl, publishedAt, modifiedAt, slug, author, hashtags = [], section, wordCount,
+}) {
+  const published = publishedAt || new Date().toISOString();
   return {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    headline: title,
+    headline: String(title || "").slice(0, 110),
     description: description || "",
     image: imageUrl ? [imageUrl] : [`${BASE}/nssec.jpeg`],
-    datePublished: publishedAt || new Date().toISOString(),
-    dateModified: publishedAt || new Date().toISOString(),
-    author: {
-      "@type": "Person",
-      name: author || "NSSEC",
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "National Senior Secondary Education Commission (NSSEC)",
-      logo: { "@type": "ImageObject", url: `${BASE}/nssec-logo.png` },
-    },
+    datePublished: published,
+    dateModified: modifiedAt || published,
+    author: author && author !== "NSSEC"
+      ? { "@type": "Person", name: author }
+      : { "@type": "Organization", name: "NSSEC", url: BASE },
+    publisher: PUBLISHER,
     mainEntityOfPage: { "@type": "WebPage", "@id": `${BASE}/media/nssec-news/${slug}` },
-    keywords: hashtags.join(", "),
+    ...(section && { articleSection: section }),
+    ...(wordCount && { wordCount }),
+    keywords: [...new Set(hashtags)].join(", "),
+    inLanguage: "en-NG",
+  };
+}
+
+/** BreadcrumbList from [{ name, path }]. */
+export function breadcrumbSchema(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: `${BASE}${item.path}`,
+    })),
   };
 }
 
@@ -103,7 +125,7 @@ export function pressReleaseSchema({ title, description, imageUrl, publishedAt, 
     publisher: {
       "@type": "Organization",
       name: "National Senior Secondary Education Commission (NSSEC)",
-      logo: { "@type": "ImageObject", url: `${BASE}/nssec-logo.png` },
+      logo: { "@type": "ImageObject", url: `${BASE}/nssec.jpeg` },
     },
     mainEntityOfPage: { "@type": "WebPage", "@id": `${BASE}/media/press-release/${slug}` },
     keywords: hashtags.join(", "),

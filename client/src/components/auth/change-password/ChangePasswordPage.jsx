@@ -100,14 +100,17 @@ export default function ChangePasswordPage() {
                         value={form[field]}
                         onChange={(e) => setForm({ ...form, [field]: e.target.value })}
                         placeholder={field === "password" ? "Min. 8 characters" : "Repeat password"}
-                        className={`w-full pl-10 pr-11 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#24c2c2] transition-all ${
+                        className={`w-full pl-10 pr-11 py-3 border rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#24c2c2] transition-all ${
                           errors[field] ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50 focus:bg-white"
                         }`}
                       />
                       <button
                         type="button"
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => setShow({ ...show, [field]: !show[field] })}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        aria-label={show[field] ? "Hide password" : "Show password"}
+                        aria-pressed={!!show[field]}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 z-10 p-1.5 rounded-md text-gray-400 hover:text-gray-700 cursor-pointer"
                       >
                         {show[field] ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>

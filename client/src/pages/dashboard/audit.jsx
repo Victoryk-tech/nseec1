@@ -3,7 +3,7 @@ import { getDashboardLayout } from "@/components/dashboard/layout/DashboardShell
 import AuditPage from "@/components/dashboard/audit/AuditPage";
 import RouteGuard from "@/components/dashboard/ui/RouteGuard";
 
-const metadata = { title: "Audit Log — NSSEC Dashboard", robots: { index: false } };
+const metadata = { title: "Audit Log | NSSEC Dashboard", robots: { index: false } };
 
 export default function Page() {
   return (

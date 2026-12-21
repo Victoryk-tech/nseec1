@@ -19,7 +19,7 @@ export default function PressReleaseCard({ post, featured = false }) {
         href: getPressReleaseHref(post),
         target: "_blank",
         rel: "noopener noreferrer",
-        onClick: () => trackPressReleaseView(post.slug?.current),
+        onClick: () => trackPressReleaseView(post._id),
       }
     : { href: getPressReleaseHref(post) };
 
@@ -38,7 +38,7 @@ export default function PressReleaseCard({ post, featured = false }) {
             alt={post.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-500"
-            unoptimized
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#24c2c2]/10 to-[#0e4f6b]/10">
@@ -88,7 +88,7 @@ export default function PressReleaseCard({ post, featured = false }) {
             )}
             <span className="flex items-center gap-1">
               <Calendar className="w-3 h-3" />
-              {formatDate(post.publishedAt || post._createdAt)}
+              {formatDate(post.publishedAt || post.createdAt)}
             </span>
             <span className="flex items-center gap-1">
               <Eye className="w-3 h-3" />

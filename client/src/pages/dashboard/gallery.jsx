@@ -3,7 +3,7 @@ import { getDashboardLayout } from "@/components/dashboard/layout/DashboardShell
 import GalleryPage from "@/components/dashboard/gallery/GalleryPage";
 
 const metadata = {
-  title: "Gallery — NSSEC Dashboard",
+  title: "Gallery | NSSEC Dashboard",
   robots: { index: false },
 };
 

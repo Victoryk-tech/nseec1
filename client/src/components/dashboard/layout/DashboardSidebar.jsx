@@ -5,7 +5,7 @@ import usePathname from "@/hooks/usePathname";
 import {
   LayoutDashboard, Users, Mail, MessageSquare, ImageIcon,
   ScrollText, Settings, ChevronRight, LogOut, Bell, BookOpen, Camera,
-  Newspaper, FileText, ClipboardList,
+  Newspaper, FileText, ClipboardList, FolderTree, School,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useUIStore } from "@/store/uiStore";
@@ -14,90 +14,123 @@ import { useNotificationStore } from "@/store/notificationStore";
 const NAV = [
   {
     href: "/dashboard",
+    section: "Overview",
     icon: LayoutDashboard,
     label: "Overview",
     roles: ["superAdmin", "admin", "editor", "viewer"],
   },
   {
-    href: "/dashboard/subscribers",
-    icon: Mail,
-    label: "Subscribers",
+    href: "/dashboard/notifications",
+    section: "Engagement",
+    badgeKey: "notifications",
+    icon: Bell,
+    label: "Notifications",
     roles: ["superAdmin", "admin", "editor", "viewer"],
   },
   {
     href: "/dashboard/contacts",
+    section: "Engagement",
+    badgeKey: "contacts",
     icon: MessageSquare,
     label: "Contacts",
     roles: ["superAdmin", "admin", "editor", "viewer"],
   },
   {
-    href: "/dashboard/media",
-    icon: ImageIcon,
-    label: "Media",
+    href: "/dashboard/subscribers",
+    section: "Engagement",
+    badgeKey: "subscribers",
+    icon: Mail,
+    label: "Subscribers",
     roles: ["superAdmin", "admin", "editor", "viewer"],
   },
   {
-    href: "/dashboard/publications",
-    icon: BookOpen,
-    label: "Publications",
-    roles: ["superAdmin", "admin", "editor", "viewer"],
-  },
-  {
-    href: "/dashboard/gallery",
-    icon: Camera,
-    label: "Gallery",
+    href: "/dashboard/mande",
+    section: "Engagement",
+    badgeKey: "mande",
+    icon: ClipboardList,
+    label: "M&E Submissions",
     roles: ["superAdmin", "admin", "editor", "viewer"],
   },
   {
     href: "/dashboard/nssec-news",
+    section: "Content",
     icon: Newspaper,
     label: "NSSEC News",
     roles: ["superAdmin", "admin", "editor"],
   },
   {
     href: "/dashboard/press-release",
+    section: "Content",
     icon: FileText,
-    label: "Press Release",
+    label: "Press Releases",
+    roles: ["superAdmin", "admin", "editor"],
+  },
+  {
+    href: "/dashboard/taxonomy",
+    section: "Content",
+    icon: FolderTree,
+    label: "Categories & Tags",
+    roles: ["superAdmin", "admin", "editor"],
+  },
+  {
+    href: "/dashboard/publications",
+    section: "Content",
+    icon: BookOpen,
+    label: "Publications",
+    roles: ["superAdmin", "admin", "editor", "viewer"],
+  },
+  {
+    href: "/dashboard/gallery",
+    section: "Content",
+    icon: Camera,
+    label: "Gallery",
+    roles: ["superAdmin", "admin", "editor", "viewer"],
+  },
+  {
+    href: "/dashboard/schools",
+    section: "Content",
+    icon: School,
+    label: "Schools Directory",
     roles: ["superAdmin", "admin", "editor"],
   },
   {
     href: "/dashboard/users",
+    section: "Administration",
     icon: Users,
     label: "Staff",
     roles: ["superAdmin", "admin"],
   },
   {
-    href: "/dashboard/mande",
-    icon: ClipboardList,
-    label: "M&E Submissions",
-    roles: ["superAdmin", "admin", "editor", "viewer"],
-  },
-  {
     href: "/dashboard/audit",
+    section: "Administration",
+    badgeKey: "audit",
     icon: ScrollText,
     label: "Audit Log",
     roles: ["superAdmin"],
   },
   {
-    href: "/dashboard/notifications",
-    icon: Bell,
-    label: "Notifications",
-    roles: ["superAdmin", "admin", "editor", "viewer"],
-    badge: true,
-  },
-  {
     href: "/dashboard/settings",
+    section: "Administration",
     icon: Settings,
     label: "Settings",
     roles: ["superAdmin", "admin"],
   },
 ];
 
+// Red = needs attention, teal = good news, amber = waiting on review.
+const BADGE_TONES = {
+  notifications: "bg-gradient-to-br from-rose-500 to-red-600",
+  contacts: "bg-gradient-to-br from-rose-500 to-red-600",
+  audit: "bg-gradient-to-br from-rose-500 to-red-600",
+  subscribers: "bg-gradient-to-br from-teal-400 to-teal-600",
+  mande: "bg-gradient-to-br from-amber-400 to-amber-600",
+};
+
 export default function DashboardSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
   const { sidebarOpen, sidebarCollapsed, toggleSidebar, openConfirm } = useUIStore();
-  const { unreadCount } = useNotificationStore();
+  const counts = useNotificationStore((s) => s.counts);
 
   const allowed = NAV.filter((n) => n.roles.includes(user?.role));
 
@@ -149,13 +182,25 @@ export default function DashboardSidebar() {
         {/* Nav */}
         <nav className="flex-1 py-4 overflow-y-auto overflow-x-hidden">
           <div className="space-y-0.5 px-3">
-            {allowed.map((item) => {
+            {allowed.map((item, idx) => {
+              const newSection = idx === 0 || allowed[idx - 1].section !== item.section;
               const active = isActive(item.href);
-              const showBadge = item.badge && unreadCount > 0;
+              const count = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
+              const showBadge = count > 0;
+              const tone = BADGE_TONES[item.badgeKey] || BADGE_TONES.notifications;
 
               return (
+                <div key={item.href}>
+                {newSection && (
+                  sidebarCollapsed ? (
+                    idx > 0 && <div className="mx-3 my-3 h-px bg-white/10" aria-hidden />
+                  ) : (
+                    <p className={`px-3 ${idx === 0 ? "pt-1" : "pt-5"} pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35`}>
+                      {item.section}
+                    </p>
+                  )
+                )}
                 <Link
-                  key={item.href}
                   href={item.href}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative ${
                     active
@@ -166,8 +211,8 @@ export default function DashboardSidebar() {
                   <div className="relative flex-shrink-0">
                     <item.icon size={18} />
                     {showBadge && sidebarCollapsed && (
-                      <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 rounded-full text-[8px] font-bold text-white flex items-center justify-center">
-                        {unreadCount > 9 ? "9+" : unreadCount}
+                      <span className={`absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold text-white flex items-center justify-center ring-2 ring-[#082c2c] ${tone}`}>
+                        {count > 9 ? "9+" : count}
                       </span>
                     )}
                   </div>
@@ -186,13 +231,17 @@ export default function DashboardSidebar() {
 
                   {/* Badge on expanded sidebar */}
                   {!sidebarCollapsed && showBadge && (
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center ${
-                        active ? "bg-white/20 text-white" : "bg-red-500 text-white"
+                    <motion.span
+                      key={count}
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      aria-label={`${count} new`}
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[22px] text-center tabular-nums ${
+                        active ? "bg-white/25 text-white" : `${tone} text-white shadow-sm`
                       }`}
                     >
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
+                      {count > 99 ? "99+" : count}
+                    </motion.span>
                   )}
 
                   {active && !sidebarCollapsed && !showBadge && (
@@ -204,13 +253,14 @@ export default function DashboardSidebar() {
                     <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none transition-opacity z-50 flex items-center gap-1.5">
                       {item.label}
                       {showBadge && (
-                        <span className="bg-red-500 text-white text-[9px] font-bold px-1 rounded-full">
-                          {unreadCount}
+                        <span className={`${tone} text-white text-[9px] font-bold px-1.5 rounded-full`}>
+                          {count}
                         </span>
                       )}
                     </div>
                   )}
                 </Link>
+                </div>
               );
             })}
           </div>

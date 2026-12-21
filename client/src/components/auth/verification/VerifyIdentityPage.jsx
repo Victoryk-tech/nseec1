@@ -21,7 +21,7 @@ function maskEmail(email = "") {
 export default function VerifyIdentityPage() {
   const router = useRouter();
   const { value: sessionParam, isReady } = useQueryParam("session");
-  const { user, mfaSession, sendMfaCode, verifyMfaCode, tryDeviceAutoLogin, adminBypassVerification, isLoading } =
+  const { user, mfaSession, mfaCodeSent, sendMfaCode, verifyMfaCode, tryDeviceAutoLogin, isLoading } =
     useAuthStore();
 
   const session = mfaSession || sessionParam;
@@ -30,9 +30,10 @@ export default function VerifyIdentityPage() {
 
   const [method, setMethod] = useState("Email");
   const [methodOpen, setMethodOpen] = useState(false);
-  const [codeSent, setCodeSent] = useState(false);
+  // The code is emailed automatically right after the password step.
+  const [codeSent, setCodeSent] = useState(!!mfaCodeSent);
   const [remember, setRemember] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(mfaCodeSent ? RESEND_SECONDS : 0);
   const [otp, setOtp] = useState(Array(CODE_LENGTH).fill(""));
   const [error, setError] = useState("");
   const [verified, setVerified] = useState(false);
@@ -69,26 +70,6 @@ export default function VerifyIdentityPage() {
       }
     });
   }, [session, user?._id]);
-
-  // Admin bypass: admin@nssec.gov.ng skips verification entirely
-  useEffect(() => {
-    if (!session || !user?.email || verified || otpSuccess || autoChecking) return;
-    if (user.email !== "admin@nssec.gov.ng") return;
-
-    setAutoChecking(true);
-    adminBypassVerification().then((result) => {
-      if (result.success) {
-        setOtpSuccess(true);
-        setTimeout(() => {
-          setVerified(true);
-          setTimeout(() => router.push("/dashboard"), 1000);
-        }, 600);
-      } else {
-        // Fallback: first-ever login or expired session — show verification page
-        setAutoChecking(false);
-      }
-    });
-  }, [session, user?.email]);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;

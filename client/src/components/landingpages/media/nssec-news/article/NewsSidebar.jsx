@@ -62,7 +62,7 @@ export default function NewsSidebar({related = [], views, readTime, publishedAt}
               return (
                 <Link
                   key={p._id}
-                  href={`/media/nssec-news/${p.slug?.current}`}
+                  href={`/media/nssec-news/${p.slug}`}
                   className="flex gap-3 p-4 hover:bg-[#24c2c2]/5 transition-colors group"
                 >
                   <div className="relative w-16 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
@@ -72,7 +72,7 @@ export default function NewsSidebar({related = [], views, readTime, publishedAt}
                         alt={p.title}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        unoptimized
+                        sizes="96px"
                       />
                     )}
                   </div>

@@ -1,7 +1,8 @@
-import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/resend.js";
+import { emailLayout, esc } from "../templates/layout.js";
+import { sendEmail } from "../../config/mailer.js";
 
-export const sendSubscriberWelcomeEmail = async ({ name, email, unsubscribeUrl }) => {
+export const sendSubscriberWelcomeEmail = async ({ name: rawName, email, unsubscribeUrl }) => {
+  const name = rawName ? esc(rawName) : "";
   const html = emailLayout({
     title: "Thanks for subscribing to NSSEC",
     preheader: "You're now subscribed to NSSEC updates and news.",
@@ -31,7 +32,8 @@ export const sendSubscriberWelcomeEmail = async ({ name, email, unsubscribeUrl }
   return sendEmail({ to: email, subject: "Welcome to NSSEC Updates", html });
 };
 
-export const sendUnsubscribeConfirmationEmail = async ({ name, email }) => {
+export const sendUnsubscribeConfirmationEmail = async ({ name: rawName, email }) => {
+  const name = rawName ? esc(rawName) : "";
   const html = emailLayout({
     title: "You've been unsubscribed",
     preheader: "You have been removed from the NSSEC mailing list.",

@@ -24,7 +24,12 @@ export default async function handler(req, res) {
     return res.status(200).json({ ...hit.data, cached: true });
   }
 
+  if (url.length > 2048) return res.status(400).json({ error: "URL too long" });
+
   const data = await getUrlMetadata(url);
+  // Bounded cache: drop the oldest entry once full so it can't grow forever.
+  if (cache.size >= 500) cache.delete(cache.keys().next().value);
   cache.set(url, { data, ts: now });
+  res.setHeader("Cache-Control", "private, max-age=3600");
   return res.status(200).json(data);
 }

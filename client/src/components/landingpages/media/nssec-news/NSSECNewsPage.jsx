@@ -1,7 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Newspaper, ChevronRight, Search } from "lucide-react";
-import { useNssecNewsStore } from "@/store/nssecNewsStore";
 import NewsCard from "./NewsCard";
 
 const POSTS_PER_PAGE = 9;
@@ -19,13 +18,12 @@ function SkeletonCard() {
   );
 }
 
-export default function NSSECNewsPage() {
-  const { posts: newsPosts, isLoading: loading, fetchPosts } = useNssecNewsStore();
+// Posts are rendered on the server (getStaticProps); filtering/paging is instant client-side.
+export default function NSSECNewsPage({ posts: newsPosts = [] }) {
+  const loading = false;
   const [activeTab, setActiveTab] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-
-  useEffect(() => { fetchPosts(); }, []);
 
   // Build tabs from whichever categories actually exist in the fetched posts
   const tabs = useMemo(() => {
@@ -58,7 +56,7 @@ export default function NSSECNewsPage() {
     return result;
   }, [newsPosts, activeTab, search]);
 
-  const featured = useMemo(() => filtered.find((p) => p.featuredNews) || filtered[0], [filtered]);
+  const featured = useMemo(() => filtered.find((p) => p.featured) || filtered[0], [filtered]);
   const rest = useMemo(() => filtered.filter((p) => p._id !== featured?._id), [filtered, featured]);
 
   const totalPages = Math.ceil(rest.length / POSTS_PER_PAGE);

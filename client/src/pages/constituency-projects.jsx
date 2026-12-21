@@ -1,7 +1,7 @@
 import Seo from "@/components/shared/Seo";
 import { ProjectPage } from "@/components/landingpages/constituency-projects/ConstituencyProjectsPage";
 
-const title = "Constituency Projects - National Senior Secondary Education Commission";
+const title = "Constituency Projects | National Senior Secondary Education Commission";
 const description =
   "Explore the comprehensive programs and initiatives by the National Senior Secondary Education Commission (NSSEC). Discover our educational projects, training initiatives, and development schemes for senior secondary education in Nigeria.";
 

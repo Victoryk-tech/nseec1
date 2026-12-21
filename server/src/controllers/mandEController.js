@@ -1,6 +1,7 @@
-import MandESubmission from "../models/MandESubmission.js";
+import * as MandE from "../repositories/mandERepository.js";
 import { uploadToCloudinary } from "../config/cloudinary.js";
-import { sendMandEConfirmationEmail, sendMandEAdminNotification } from "../emails/services/mandEEmail.js";
+import { sendMandEConfirmationEmail } from "../emails/services/mandEEmail.js";
+import { deliverMandEToInbox } from "../emails/services/adminInbox.js";
 import { notifyRoles } from "../utils/notificationHelper.js";
 import { success, created, error, badRequest, notFound } from "../utils/response.js";
 import logger from "../utils/logger.js";
@@ -14,19 +15,8 @@ export const submitWebForm = async (req, res) => {
       return badRequest(res, "School name is required");
     }
 
-    const submission = new MandESubmission({
-      submissionType: "web",
-      ...body,
-      dropoutReasons: body.dropoutReasons || [],
-      typesOfIndiscipline: body.typesOfIndiscipline || [],
-      examinationSyllabus: body.examinationSyllabus || [],
-      recentMonitoringAgency: body.recentMonitoringAgency || [],
-      schoolDoesWell: body.schoolDoesWell || [],
-      areasForImprovement: body.areasForImprovement || [],
-      recommendations: body.recommendations || [],
-    });
-
-    await submission.save();
+    // Only known form fields are stored; admin fields (status, reviewer …) can't be set by submitters.
+    const submission = await MandE.createWeb(body);
 
     // Send emails (non-blocking)
     const emailData = {
@@ -34,13 +24,11 @@ export const submitWebForm = async (req, res) => {
       schoolEmail: submission.schoolEmail,
       state: submission.state,
       submissionType: "web",
-      submissionId: submission._id.toString(),
+      submissionId: String(submission._id),
     };
 
-    Promise.all([
-      sendMandEConfirmationEmail(emailData).catch((e) => logger.error("M&E confirmation email failed", e)),
-      sendMandEAdminNotification(emailData).catch((e) => logger.error("M&E admin notification failed", e)),
-    ]);
+    sendMandEConfirmationEmail(emailData).catch((e) => logger.error("M&E confirmation email failed", e));
+    deliverMandEToInbox(submission._id); // full details to the NSSEC inbox (tracked + retried)
 
     notifyRoles(["superAdmin", "admin"], {
       type: "MANDE_SUBMITTED",
@@ -72,7 +60,8 @@ export const submitPdf = async (req, res) => {
     if (!req.file) {
       return badRequest(res, "PDF file is required");
     }
-    if (req.file.mimetype !== "application/pdf") {
+    // The declared mimetype is client-controlled — check the actual bytes too.
+    if (req.file.mimetype !== "application/pdf" || req.file.buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
       return badRequest(res, "Only PDF files are accepted");
     }
 
@@ -84,7 +73,7 @@ export const submitPdf = async (req, res) => {
         folder: "nssec/mande-submissions",
         resource_type: "raw",
         format: "pdf",
-        public_id: `mande_${Date.now()}_${schoolName.trim().toLowerCase().replace(/\s+/g, "_")}`,
+        public_id: `mande_${Date.now()}_${schoolName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 60)}`,
       });
       pdfUrl = result.secure_url;
       pdfCloudinaryId = result.public_id;
@@ -93,8 +82,7 @@ export const submitPdf = async (req, res) => {
       return error(res, "Failed to upload PDF. Please try again.");
     }
 
-    const submission = new MandESubmission({
-      submissionType: "pdf",
+    const submission = await MandE.createPdf({
       schoolName: schoolName.trim(),
       schoolEmail: schoolEmail?.trim()?.toLowerCase() || "",
       state: state?.trim() || "",
@@ -103,20 +91,16 @@ export const submitPdf = async (req, res) => {
       pdfCloudinaryId,
     });
 
-    await submission.save();
-
     const emailData = {
       schoolName: submission.schoolName,
       schoolEmail: submission.schoolEmail,
       state: submission.state,
       submissionType: "pdf",
-      submissionId: submission._id.toString(),
+      submissionId: String(submission._id),
     };
 
-    Promise.all([
-      sendMandEConfirmationEmail(emailData).catch((e) => logger.error("M&E PDF confirmation email failed", e)),
-      sendMandEAdminNotification(emailData).catch((e) => logger.error("M&E PDF admin notification failed", e)),
-    ]);
+    sendMandEConfirmationEmail(emailData).catch((e) => logger.error("M&E PDF confirmation email failed", e));
+    deliverMandEToInbox(submission._id); // full details to the NSSEC inbox (tracked + retried)
 
     notifyRoles(["superAdmin", "admin"], {
       type: "MANDE_SUBMITTED",
@@ -146,21 +130,7 @@ export const listSubmissions = async (req, res) => {
     const skip = (page - 1) * limit;
     const { status, state, type, search } = req.query;
 
-    const filter = {};
-    if (status) filter.status = status;
-    if (state) filter.state = new RegExp(state, "i");
-    if (type) filter.submissionType = type;
-    if (search) filter.$text = { $search: search };
-
-    const [submissions, total] = await Promise.all([
-      MandESubmission.find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .select("schoolName schoolEmail state submissionType status createdAt pdfUrl evaluatorName principalName")
-        .lean(),
-      MandESubmission.countDocuments(filter),
-    ]);
+    const { data: submissions, total } = await MandE.list({ status, state, type, search }, { limit, skip });
 
     return success(res, "Submissions retrieved", {
       submissions,
@@ -175,7 +145,7 @@ export const listSubmissions = async (req, res) => {
 // ── GET /api/v1/mande/:id (admin) ─────────────────────────────────────────
 export const getSubmission = async (req, res) => {
   try {
-    const submission = await MandESubmission.findById(req.params.id).lean();
+    const submission = await MandE.getById(req.params.id);
     if (!submission) return notFound(res, "Submission not found");
     return success(res, "Submission retrieved", { submission });
   } catch (err) {
@@ -193,18 +163,11 @@ export const updateSubmissionStatus = async (req, res) => {
       return badRequest(res, `Status must be one of: ${allowed.join(", ")}`);
     }
 
-    const update = { status };
-    if (adminNotes !== undefined) update.adminNotes = adminNotes;
-    if (status === "reviewed") {
-      update.reviewedBy = req.user?._id;
-      update.reviewedAt = new Date();
-    }
-
-    const submission = await MandESubmission.findByIdAndUpdate(
-      req.params.id,
-      { $set: update },
-      { new: true, runValidators: true }
-    ).lean();
+    const submission = await MandE.updateStatus(req.params.id, {
+      status,
+      adminNotes,
+      reviewedBy: req.user?._id,
+    });
 
     if (!submission) return notFound(res, "Submission not found");
     return success(res, "Status updated", { submission });

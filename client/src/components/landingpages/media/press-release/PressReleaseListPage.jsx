@@ -1,20 +1,18 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Search, FileText, Filter, X } from "lucide-react";
-import { usePressReleaseStore } from "@/store/pressReleaseStore";
 import { PressReleaseCard, SkeletonCard } from "./ui";
 
 const POSTS_PER_PAGE = 6;
 
-export default function PressReleaseListPage() {
-  const { posts, isLoading, fetchPosts } = usePressReleaseStore();
+// Posts are rendered on the server (getStaticProps); filtering/paging is instant client-side.
+export default function PressReleaseListPage({ posts = [] }) {
+  const isLoading = false;
   const [search, setSearch] = useState("");
   const [activeCategorySlug, setActiveCategorySlug] = useState("all");
   const [page, setPage] = useState(1);
 
-  useEffect(() => { fetchPosts(); }, []);
-
-  // Derive unique categories from actual Sanity data
+  // Categories that actually appear on published press releases
   const categories = useMemo(() => {
     const seen = new Set();
     const cats = [];
@@ -41,7 +39,7 @@ export default function PressReleaseListPage() {
       result = result.filter(
         (p) =>
           p.title?.toLowerCase().includes(s) ||
-          p.description?.toLowerCase().includes(s) ||
+          (p.excerpt || p.description)?.toLowerCase().includes(s) ||
           (p.source?.name || p.sourceName)?.toLowerCase().includes(s)
       );
     }

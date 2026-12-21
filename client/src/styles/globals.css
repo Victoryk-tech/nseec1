@@ -148,3 +148,73 @@ select:focus {
     display: flex;
     animation: slide 20s linear infinite;
   }
+
+/* ── Article body (HTML from the dashboard editor, sanitized by the API) ──── */
+.nssec-article-body { color: #374151; font-size: 1.05rem; line-height: 2rem; overflow-wrap: anywhere; }
+.nssec-article-body > * + * { margin-top: 1.25rem; }
+.nssec-article-body p { margin-bottom: 1.25rem; }
+.nssec-article-body h2 {
+  font-family: var(--font-playfair), Georgia, serif; font-size: 1.5rem; line-height: 2rem; font-weight: 700;
+  color: #0e4f6b; margin: 2.5rem 0 1rem; padding-left: 1rem; border-left: 4px solid #24c2c2; scroll-margin-top: 6rem;
+}
+.nssec-article-body h3 {
+  font-family: var(--font-playfair), Georgia, serif; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700;
+  color: #0e4f6b; margin: 2rem 0 0.75rem; scroll-margin-top: 6rem;
+}
+.nssec-article-body h4 { font-size: 1.125rem; font-weight: 600; color: #0e4f6b; margin: 1.5rem 0 0.5rem; scroll-margin-top: 6rem; }
+.nssec-article-body a { color: #1a9999; text-decoration: underline; text-underline-offset: 2px; }
+.nssec-article-body a:hover { color: #0e4f6b; }
+.nssec-article-body strong { font-weight: 700; color: #111827; }
+.nssec-article-body ul { list-style: disc; padding-left: 1.5rem; }
+.nssec-article-body ol { list-style: decimal; padding-left: 1.5rem; }
+.nssec-article-body li { line-height: 1.75rem; margin: 0.5rem 0; }
+.nssec-article-body li > p { margin: 0; }
+.nssec-article-body blockquote {
+  border-left: 4px solid #24c2c2; background: rgba(36, 194, 194, 0.05); border-radius: 0 0.75rem 0.75rem 0;
+  padding: 0.5rem 1.5rem; margin: 2rem 0; font-style: italic; font-size: 1.125rem; font-weight: 500; color: #1a6b8a;
+}
+.nssec-article-body code { background: #f3f4f6; color: #0e4f6b; font-family: ui-monospace, monospace; font-size: 0.875rem; padding: 0.125rem 0.375rem; border-radius: 0.25rem; }
+.nssec-article-body pre { background: #0f172a; color: #e2e8f0; padding: 1rem 1.25rem; border-radius: 0.75rem; overflow-x: auto; }
+.nssec-article-body pre code { background: none; color: inherit; padding: 0; }
+.nssec-article-body img { width: 100%; height: auto; border-radius: 0.75rem; background: #f3f4f6; }
+.nssec-article-body figure { margin: 2rem 0; }
+.nssec-article-body figcaption { text-align: center; font-size: 0.875rem; color: #9ca3af; font-style: italic; margin-top: 0.5rem; }
+.nssec-article-body hr { border: 0; border-top: 1px solid #e5e7eb; margin: 2.5rem 0; }
+.nssec-article-body table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
+.nssec-article-body th, .nssec-article-body td { border: 1px solid #e5e7eb; padding: 0.5rem 0.75rem; text-align: left; }
+.nssec-article-body th { background: #f8fafb; font-weight: 600; color: #0e4f6b; }
+.nssec-article-body iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 0.75rem; }
+
+/* Hide the browser's own password "reveal"/"clear" buttons (Edge/IE). They sit
+   exactly where our eye toggle is and intercept the click, so toggling seemed
+   to do nothing. Our toggle is the single source of truth. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/* ── Partner logos strip (homepage) ─────────────────────────────────────── */
+@keyframes partners-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.partners-marquee {
+  /* Soft fade at both edges so logos glide in and out. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.partners-track {
+  animation: partners-scroll var(--partners-duration, 40s) linear infinite;
+}
+.partners-marquee:hover .partners-track,
+.partners-marquee:focus-within .partners-track {
+  animation-play-state: paused;
+}
+/* Reduced motion: no auto-scroll, a compact row people can swipe instead. */
+@media (prefers-reduced-motion: reduce) {
+  .partners-marquee { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
+  .partners-marquee::-webkit-scrollbar { display: none; }
+  .partners-track { animation: none; padding: 0 1rem; }
+  .partners-track > li { scroll-snap-align: start; }
+  .partners-track > [aria-hidden="true"] { display: none; }
+}

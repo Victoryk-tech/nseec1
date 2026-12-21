@@ -11,7 +11,7 @@ function AuthorAvatar({author, size = 'sm'}) {
       <div
         className={`relative ${dim} rounded-full overflow-hidden border-2 border-[#24c2c2]/30 flex-shrink-0`}
       >
-        <Image src={src} alt={author.name} fill className="object-cover" unoptimized />
+        <Image src={src} alt={author.name} fill className="object-cover" sizes="64px" />
       </div>
     )
   }

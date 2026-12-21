@@ -1,10 +1,15 @@
 import Seo from "@/components/shared/Seo";
 import DevelopmentPartners from "@/components/landingpages/about/DevelopmentPartners";
+import { getPartnerLogos } from "@/lib/server/partners";
+
+export async function getStaticProps() {
+  return { props: { partners: await getPartnerLogos() } };
+}
 
 const metadata = {
   title: "Development Partners | National Senior Secondary Education Commission",
   description:
-    "NSSEC collaborates with multilateral agencies, bilateral partners, civil society organisations, and research institutions to improve senior secondary education outcomes across Nigeria.",
+    "NSSEC works with the Federal Ministry of Education, UNICEF, the World Bank, USAID, Save the Children, UBEC, NERDC, NBTE, NOUN and other partners to improve senior secondary education across Nigeria.",
   keywords: [
     "NSSEC development partners",
     "NSSEC partnerships",
@@ -32,11 +37,11 @@ const metadata = {
   },
 };
 
-export default function DevelopmentPartnersPage() {
+export default function DevelopmentPartnersPage({ partners }) {
   return (
     <>
       <Seo {...metadata} />
-      <DevelopmentPartners />
+      <DevelopmentPartners partners={partners} />
     </>
   );
 }

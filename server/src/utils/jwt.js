@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
 export const generateAccessToken = (payload) =>
@@ -5,9 +6,13 @@ export const generateAccessToken = (payload) =>
     expiresIn: process.env.JWT_ACCESS_EXPIRES || "15m",
   });
 
+// A random jwtid makes every refresh token unique. Without it, two tokens
+// issued for the same user within one second are byte-identical, so a rotated
+// token could be replayed and a double-submitted login would collide.
 export const generateRefreshToken = (payload) =>
   jwt.sign(payload, process.env.JWT_REFRESH_SECRET, {
     expiresIn: process.env.JWT_REFRESH_EXPIRES || "7d",
+    jwtid: crypto.randomUUID(),
   });
 
 export const verifyAccessToken = (token) =>

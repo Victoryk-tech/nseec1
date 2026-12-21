@@ -4,7 +4,6 @@
 // import Image from "next/image";
 // import { Download, Eye, Calendar, BookOpen, FileText, User, ChevronRight } from "lucide-react";
 // import { usePublicationStore } from "@/store/publicationStore";
-// import SocialShare from "@/components/media/SocialShare";
 // import PublicationCard from "./PublicationCard";
 
 // const CATEGORY_LABELS = {
@@ -500,7 +499,7 @@ export default function PublicationDetailPage({ slug }) {
                 alt={pub.title}
                 fill
                 className="object-cover"
-                unoptimized
+                sizes="(max-width: 768px) 100vw, 40vw"
                 priority
               />
             ) : (

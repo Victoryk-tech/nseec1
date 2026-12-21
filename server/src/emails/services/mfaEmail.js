@@ -1,7 +1,8 @@
-import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/resend.js";
+import { emailLayout, esc } from "../templates/layout.js";
+import { sendEmail } from "../../config/mailer.js";
 
-export const sendMfaCodeEmail = async ({ name, email, code }) => {
+export const sendMfaCodeEmail = async ({ name: rawName, email, code }) => {
+  const name = esc(rawName);
   const html = emailLayout({
     title: "Your NSSEC Verification Code",
     preheader: `Your one-time verification code is ${code}`,

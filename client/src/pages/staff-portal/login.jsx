@@ -3,7 +3,7 @@ import { getAuthLayout } from "@/components/auth/layout/AuthLayout";
 import LoginPage from "@/components/auth/login/LoginPage";
 
 const metadata = {
-  title: "Staff Login — NSSEC",
+  title: "Staff Login | NSSEC",
   robots: { index: false, follow: false },
 };
 

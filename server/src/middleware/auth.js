@@ -1,5 +1,5 @@
 import { verifyAccessToken } from "../utils/jwt.js";
-import User from "../models/User.js";
+import * as Users from "../repositories/userRepository.js";
 import { unauthorized, forbidden } from "../utils/response.js";
 import logger from "../utils/logger.js";
 
@@ -20,7 +20,7 @@ export const authenticate = async (req, res, next) => {
       throw verifyErr;
     }
 
-    const user = await User.findById(decoded.id).select("+isActive");
+    const user = await Users.getById(decoded.id);
     if (!user || !user.isActive) {
       logger.warn(`[AUTH MIDDLEWARE] User not found or deactivated: id=${decoded.id}`);
       return unauthorized(res, "Account not found or deactivated");

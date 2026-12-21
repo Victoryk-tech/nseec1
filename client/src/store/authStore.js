@@ -58,19 +58,25 @@ export const useAuthStore = create(
       user: null,
       accessToken: null,
       mfaSession: null,
+      mfaCodeSent: false,
       isLoading: false,
       isInitialized: false,
 
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const { data } = await dashApi.post("/auth/login", { email, password });
+          const { data } = await dashApi.post("/auth/login", { email: String(email).trim().toLowerCase(), password });
           if (data.data.requiresMfa) {
+            // Password accepted; the server has emailed a 6-digit code.
             set({
               isLoading: false,
               user: data.data.user,
+              accessToken: null,
               mfaSession: data.data.mfaSession,
+              mfaCodeSent: !!data.data.codeSent,
             });
+            if (data.data.codeSent) toast.success(data.message || "Verification code sent to your email");
+            else toast.error(data.message || "Couldn't send your code. Use Resend Code.");
             return { success: true, requiresMfa: true };
           }
           setAccessToken(data.data.accessToken);
@@ -94,6 +100,8 @@ export const useAuthStore = create(
       sendMfaCode: async (mfaSession) => {
         try {
           await dashApi.post("/auth/mfa/send", { mfaSession });
+          set({ mfaCodeSent: true });
+          toast.success("A new code is on its way");
           return { success: true };
         } catch (err) {
           const msg = err.response?.data?.message || "Failed to send verification code";
@@ -117,6 +125,7 @@ export const useAuthStore = create(
             user: data.data.user,
             accessToken: data.data.accessToken,
             mfaSession: null,
+            mfaCodeSent: false,
             isLoading: false,
             isInitialized: true,
           });
@@ -142,27 +151,6 @@ export const useAuthStore = create(
 
       tryDeviceAutoLogin: async (userId) => {
         if (!checkDeviceTrust(userId)) return { success: false };
-        try {
-          const refreshRes = await fetch(`${BASE_URL}/auth/refresh`, {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-          });
-          if (!refreshRes.ok) return { success: false };
-          const refreshData = await refreshRes.json();
-          const { accessToken } = refreshData.data;
-          setAccessToken(accessToken);
-          set({ accessToken, mfaSession: null });
-          const { data } = await dashApi.get("/auth/me");
-          set({ user: data.data.user, isInitialized: true });
-          toast.success(`Welcome back, ${data.data.user.name?.split(" ")[0]}!`);
-          return { success: true };
-        } catch {
-          return { success: false };
-        }
-      },
-
-      adminBypassVerification: async () => {
         try {
           const refreshRes = await fetch(`${BASE_URL}/auth/refresh`, {
             method: "POST",
@@ -250,9 +238,11 @@ export const useAuthStore = create(
     }),
     {
       name: "nssec-auth",
+      // The access token stays in memory only — anything in localStorage is
+      // readable by injected script. After a reload, the first API call gets a
+      // 401 and dashApi silently refreshes it via the httpOnly cookie.
       partialize: (state) => ({
         user: state.user,
-        accessToken: state.accessToken,
         mfaSession: state.mfaSession,
       }),
     }

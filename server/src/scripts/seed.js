@@ -1,12 +1,11 @@
+// Creates the first super admin from SEED_SUPER_ADMIN_* in .env (idempotent).
+//   npm run seed
 import "dotenv/config";
-import mongoose from "mongoose";
-import User from "../models/User.js";
-import connectDB from "../config/db.js";
+import * as Users from "../repositories/userRepository.js";
+import { closeDB } from "../config/db.js";
 import logger from "../utils/logger.js";
 
 const seed = async () => {
-  await connectDB();
-
   const email = process.env.SEED_SUPER_ADMIN_EMAIL;
   const password = process.env.SEED_SUPER_ADMIN_PASSWORD;
   const name = process.env.SEED_SUPER_ADMIN_NAME || "Super Admin";
@@ -16,19 +15,18 @@ const seed = async () => {
     process.exit(1);
   }
 
-  const existing = await User.findOne({ email });
-  if (existing) {
+  if (await Users.getByEmail(email)) {
     logger.info(`SuperAdmin already exists: ${email}`);
-    await mongoose.disconnect();
     return;
   }
 
-  await User.create({ name, email, password, role: "superAdmin" });
+  await Users.create({ name, email, password, role: "superAdmin" });
   logger.info(`SuperAdmin created: ${email}`);
-  await mongoose.disconnect();
 };
 
-seed().catch((err) => {
-  logger.error("Seed failed:", err);
-  process.exit(1);
-});
+seed()
+  .catch((err) => {
+    logger.error("Seed failed:", err);
+    process.exitCode = 1;
+  })
+  .finally(closeDB);

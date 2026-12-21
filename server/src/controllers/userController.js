@@ -1,4 +1,4 @@
-import User from "../models/User.js";
+import * as Users from "../repositories/userRepository.js";
 import { success, created, error, notFound, badRequest, forbidden } from "../utils/response.js";
 import { paginate, paginatedResponse } from "../utils/pagination.js";
 import { sendWelcomeEmail } from "../emails/services/welcomeEmail.js";
@@ -13,18 +13,14 @@ const generateTempPassword = () =>
 export const getUsers = async (req, res) => {
   try {
     const { page, limit, skip } = paginate(req.query);
-    const filter = {};
-    if (req.query.role) filter.role = req.query.role;
-    if (req.query.isActive !== undefined) filter.isActive = req.query.isActive === "true";
-    if (req.query.search) {
-      const re = new RegExp(req.query.search, "i");
-      filter.$or = [{ name: re }, { email: re }];
-    }
-
-    const [data, total] = await Promise.all([
-      User.find(filter).select("-password -refreshTokens").sort({ createdAt: -1 }).skip(skip).limit(limit),
-      User.countDocuments(filter),
-    ]);
+    const { data, total } = await Users.list(
+      {
+        role: req.query.role,
+        isActive: req.query.isActive === undefined ? undefined : req.query.isActive === "true",
+        search: req.query.search,
+      },
+      { limit, skip }
+    );
 
     return success(res, "Users retrieved", paginatedResponse(data, total, page, limit));
   } catch (err) {
@@ -35,7 +31,7 @@ export const getUsers = async (req, res) => {
 
 export const getUser = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id).select("-password -refreshTokens");
+    const user = await Users.getById(req.params.id);
     if (!user) return notFound(res, "User not found");
     return success(res, "User retrieved", { user });
   } catch (err) {
@@ -48,7 +44,7 @@ export const createUser = async (req, res) => {
   try {
     const { name, email, role, department, phone } = req.body;
 
-    const exists = await User.findOne({ email });
+    const exists = await Users.getByEmail(email);
     if (exists) return badRequest(res, "Email already in use");
 
     if (role === "superAdmin" && req.user.role !== "superAdmin") {
@@ -58,7 +54,7 @@ export const createUser = async (req, res) => {
     // Always generate a temp password — staff must change on first login
     const temporaryPassword = generateTempPassword();
 
-    const user = await User.create({
+    const user = await Users.create({
       name, email, password: temporaryPassword,
       role, department, phone,
       requiresPasswordChange: true,
@@ -89,24 +85,25 @@ export const createUser = async (req, res) => {
 
 export const updateUser = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
-    if (!user) return notFound(res, "User not found");
+    const existing = await Users.getById(req.params.id);
+    if (!existing) return notFound(res, "User not found");
 
-    if (user.role === "superAdmin" && req.user.role !== "superAdmin") {
+    if (existing.role === "superAdmin" && req.user.role !== "superAdmin") {
       return forbidden(res, "Only superAdmins can modify other superAdmins");
     }
     if (req.body.role === "superAdmin" && req.user.role !== "superAdmin") {
       return forbidden(res, "Only superAdmins can assign superAdmin role");
     }
 
-    const prevIsActive = user.isActive;
-    const allowed = ["name", "role", "department", "phone", "isActive"];
-    allowed.forEach((f) => { if (req.body[f] !== undefined) user[f] = req.body[f]; });
-
-    await user.save({ validateBeforeSave: false });
+    const prevIsActive = existing.isActive;
+    const patch = {};
+    ["name", "role", "department", "phone", "isActive"].forEach((f) => {
+      if (req.body[f] !== undefined) patch[f] = req.body[f];
+    });
+    const user = await Users.update(existing._id, patch);
 
     // Detect activation/deactivation for specific notification type
-    const statusChanged = req.body.isActive !== undefined && req.body.isActive !== prevIsActive;
+    const statusChanged = req.body.isActive !== undefined && user.isActive !== prevIsActive;
     const notifType = statusChanged
       ? (user.isActive ? "USER_ACTIVATED" : "USER_DEACTIVATED")
       : "USER_UPDATED";
@@ -156,7 +153,7 @@ export const deleteUser = async (req, res) => {
     if (req.params.id === String(req.user._id)) {
       return badRequest(res, "You cannot delete your own account");
     }
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await Users.remove(req.params.id);
     if (!user) return notFound(res, "User not found");
 
     await notifyRoles(["superAdmin"], {
@@ -182,7 +179,7 @@ export const uploadAvatar = async (req, res) => {
   try {
     if (!req.file) return badRequest(res, "No file uploaded");
 
-    const user = await User.findById(req.user._id);
+    const user = req.user;
     if (user.avatar) {
       const oldId = user.avatar.split("/").pop().split(".")[0];
       await deleteFromCloudinary(`nssec/avatars/${oldId}`).catch(() => {});
@@ -193,12 +190,28 @@ export const uploadAvatar = async (req, res) => {
       transformation: [{ width: 200, height: 200, crop: "fill", gravity: "face" }],
     });
 
-    user.avatar = result.secure_url;
-    await user.save({ validateBeforeSave: false });
+    await Users.update(user._id, { avatar: result.secure_url });
 
     return success(res, "Avatar uploaded", { avatar: result.secure_url });
   } catch (err) {
     logger.error("Upload avatar error:", err);
+    return error(res);
+  }
+};
+
+/** PATCH /users/me — update your own name / department / phone (any role). */
+export const updateMe = async (req, res) => {
+  try {
+    const patch = {};
+    for (const f of ["name", "department", "phone"]) {
+      if (req.body[f] !== undefined) patch[f] = req.body[f] === "" ? null : req.body[f];
+    }
+    if (patch.name === null) return badRequest(res, "Name cannot be empty");
+    if (!Object.keys(patch).length) return success(res, "Nothing to update", { user: req.user });
+    const user = await Users.update(req.user._id, patch);
+    return success(res, "Profile updated", { user });
+  } catch (err) {
+    logger.error("Update profile error:", err);
     return error(res);
   }
 };

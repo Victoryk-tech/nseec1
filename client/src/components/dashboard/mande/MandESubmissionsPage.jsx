@@ -3,11 +3,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardList, Search, Filter, Download, Eye, X, ChevronLeft,
   ChevronRight, CheckCircle2, Clock, Archive, FileText, Globe,
-  MapPin, Mail, User, Calendar, AlertCircle, RefreshCw,
-} from "lucide-react";
+  MapPin, Mail, User, Calendar, AlertCircle, RefreshCw } from "lucide-react";
 import { useMandEStore } from "@/store/mandEStore";
 import { useUIStore } from "@/store/uiStore";
 import DashboardHeader from "@/components/dashboard/layout/DashboardHeader";
+import EmptyState from "@/components/dashboard/ui/EmptyState";
 
 const STATUS_CONFIG = {
   pending:  { label: "Pending",  bg: "bg-amber-50",   text: "text-amber-700",   dot: "bg-amber-500"  },
@@ -377,9 +377,8 @@ export default function MandESubmissionsPage() {
                   : submissions.length === 0
                   ? (
                     <tr>
-                      <td colSpan={6} className="py-16 text-center">
-                        <ClipboardList size={32} className="text-gray-200 mx-auto mb-3" />
-                        <p className="text-sm text-gray-400">No submissions found</p>
+                      <td colSpan={6}>
+                        <EmptyState art="checklist" title="No submissions found" description="School M&E forms submitted on the website will appear here." />
                       </td>
                     </tr>
                   )
@@ -422,10 +421,7 @@ export default function MandESubmissionsPage() {
               ? Array.from({ length: 4 }).map((_, i) => <SkeletonRow key={i} />)
               : submissions.length === 0
               ? (
-                <div className="py-16 text-center">
-                  <ClipboardList size={32} className="text-gray-200 mx-auto mb-3" />
-                  <p className="text-sm text-gray-400">No submissions found</p>
-                </div>
+                <EmptyState art="checklist" size="sm" title="No submissions found" description="School M&E forms submitted on the website will appear here." />
               )
               : submissions.map((sub) => (
                 <motion.div

@@ -1,5 +1,5 @@
 import Seo from "@/components/shared/Seo";
-import { BlogProvider } from "@/context/BlogContext";
+import { SchoolsProvider } from "@/context/SchoolsContext";
 import { SchoolsDirectory } from "@/components/landingpages/education-data/demographics";
 
 const metadata = {
@@ -21,10 +21,10 @@ export default function SchoolsDirectoryPage() {
   return (
     <>
       <Seo {...metadata} />
-      {/* Scoped here: the provider loads every school, so only this page should pay for it. */}
-      <BlogProvider>
+      {/* Directory data (Supabase, paged server-side) is only needed on this page. */}
+      <SchoolsProvider>
         <SchoolsDirectory />
-      </BlogProvider>
+      </SchoolsProvider>
     </>
   );
 }

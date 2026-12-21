@@ -1,7 +1,6 @@
 import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/resend.js";
-import Subscriber from "../../models/Subscriber.js";
-import Contact from "../../models/Contact.js";
+import { sendEmail } from "../../config/mailer.js";
+import { announcementRecipients } from "../../repositories/subscriberRepository.js";
 import logger from "../../utils/logger.js";
 
 const buildHtml = (post) => {
@@ -50,16 +49,8 @@ export const sendPressReleaseNotifications = async (post) => {
   const html = buildHtml(post);
   const subject = `Official Press Release: ${post.title} — NSSEC`;
 
-  const [subscribers, contactEmails] = await Promise.all([
-    Subscriber.find({ status: "active" }).select("email").lean(),
-    Contact.distinct("email"),
-  ]);
-
-  const emailSet = new Set();
-  subscribers.forEach((s) => s.email && emailSet.add(s.email.toLowerCase()));
-  contactEmails.forEach((e) => e && emailSet.add(e.toLowerCase()));
-
-  const recipients = [...emailSet];
+  // Active subscribers + everyone who has contacted us, de-duplicated in SQL.
+  const recipients = await announcementRecipients();
   if (!recipients.length) {
     logger.info("No recipients for press release notification");
     return;

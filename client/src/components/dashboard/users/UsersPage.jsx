@@ -159,6 +159,8 @@ export default function UsersPage() {
             pagination={pagination}
             onPageChange={handlePageChange}
             emptyText="No staff members found"
+            emptyArt="people"
+            emptyHint="Add a staff account to give someone access to the dashboard."
           />
         </div>
 

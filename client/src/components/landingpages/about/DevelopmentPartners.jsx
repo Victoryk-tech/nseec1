@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Globe, BookOpen, Users2, Handshake, ArrowRight, Mail } from "lucide-react";
 import AboutHero from "@/components/landingpages/shared/AboutHero";
+import PartnerLogo from "@/components/landingpages/shared/PartnerLogo";
 
 const PARTNERSHIP_AREAS = [
   {
@@ -29,76 +30,29 @@ const PARTNERSHIP_AREAS = [
   },
 ];
 
-/* ── Partner logo data (brand colours where known) ── */
-const PARTNERS = [
-  {
-    category: "Multilateral Agencies",
-    color: "#1CABE2",
-    orgs: [
-      { abbr: "UNICEF", full: "United Nations Children's Fund", color: "#1CABE2" },
-      { abbr: "UNESCO", full: "United Nations Educational, Scientific and Cultural Organization", color: "#2D8DC3" },
-      { abbr: "World Bank", full: "World Bank Group", color: "#009FDA" },
-      { abbr: "UNDP", full: "United Nations Development Programme", color: "#0468B1" },
-      { abbr: "UNFPA", full: "United Nations Population Fund", color: "#6D1F7E" },
-    ],
-  },
-  {
-    category: "Bilateral Partners",
-    color: "#002F6C",
-    orgs: [
-      { abbr: "USAID", full: "U.S. Agency for International Development", color: "#002F6C" },
-      { abbr: "FCDO", full: "Foreign, Commonwealth & Development Office (UK)", color: "#012169" },
-      { abbr: "GIZ", full: "Deutsche Gesellschaft für Internationale Zusammenarbeit (Germany)", color: "#004A99" },
-      { abbr: "JICA", full: "Japan International Cooperation Agency", color: "#0077C0" },
-      { abbr: "EU", full: "European Union Delegation to Nigeria", color: "#003399" },
-    ],
-  },
-  {
-    category: "Civil Society & Foundations",
-    color: "#E31E24",
-    orgs: [
-      { abbr: "ADF", full: "Aliko Dangote Foundation", color: "#006633" },
-      { abbr: "MacArthur", full: "John D. & Catherine T. MacArthur Foundation", color: "#006CB7" },
-      { abbr: "Save", full: "Save the Children International", color: "#E2231A" },
-      { abbr: "ActionAid", full: "ActionAid Nigeria", color: "#D11B22" },
-    ],
-  },
-  {
-    category: "Research & Academic",
-    color: "#0d9488",
-    orgs: [
-      { abbr: "NERDC", full: "Nigerian Educational Research and Development Council", color: "#0d9488" },
-      { abbr: "NTI", full: "National Teachers' Institute", color: "#24c2c2" },
-      { abbr: "NOUN", full: "National Open University of Nigeria", color: "#003366" },
-      { abbr: "UBEC", full: "Universal Basic Education Commission", color: "#006633" },
-      { abbr: "NBTE", full: "National Board for Technical Education", color: "#c2410c" },
-    ],
-  },
-];
-
-const LogoBadge = ({ abbr, full, color }) => (
-  <motion.div
-    whileHover={{ scale: 1.04, boxShadow: `0 8px 24px ${color}22` }}
-    className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col items-center text-center gap-2 transition-all duration-200 cursor-default"
-    title={full}
+const PartnerTile = ({ logo, index }) => (
+  <motion.li
+    initial={{ opacity: 0, y: 16 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true, margin: "-30px" }}
+    transition={{ duration: 0.4, delay: Math.min(index, 10) * 0.05 }}
+    className="w-[calc(50%-8px)] sm:w-[calc(33.333%-13.34px)] lg:w-[calc(25%-15px)]"
   >
-    {/* Styled logo mark */}
     <div
-      className="w-14 h-14 rounded-2xl flex items-center justify-center mb-1 shadow-sm"
-      style={{ background: `${color}14`, border: `1.5px solid ${color}25` }}
+      title={logo.name}
+      className="group relative aspect-[3/2] rounded-2xl bg-white ring-1 ring-gray-200/70 shadow-[0_1px_3px_rgba(16,24,40,0.05)] transition-all duration-300 hover:-translate-y-1 hover:ring-[#24c2c2]/45 hover:shadow-[0_18px_40px_-18px_rgba(8,44,44,0.35)]"
     >
+      {/* soft teal glow on hover */}
       <span
-        className="text-xs font-black leading-none text-center px-1"
-        style={{ color, fontSize: abbr.length > 5 ? "9px" : abbr.length > 3 ? "11px" : "13px" }}
-      >
-        {abbr}
-      </span>
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[radial-gradient(120%_80%_at_50%_0%,rgba(36,194,194,0.08),transparent_60%)]"
+      />
+      <PartnerLogo logo={logo} priority={index < 4} sizes="(max-width: 640px) 40vw, (max-width: 1024px) 28vw, 220px" />
     </div>
-    <p className="text-[11px] text-gray-600 font-medium leading-snug line-clamp-2">{full}</p>
-  </motion.div>
+  </motion.li>
 );
 
-const DevelopmentPartners = () => (
+const DevelopmentPartners = ({ partners = [] }) => (
   <main>
     <AboutHero
       title="Development Partners"
@@ -153,36 +107,15 @@ const DevelopmentPartners = () => (
             Partner Organisations
           </h2>
           <p className="text-gray-500 max-w-2xl mx-auto text-sm">
-            NSSEC works with a diverse network of partners committed to education quality, access, and innovation.
+            Government agencies, international organisations and innovators working with NSSEC on quality, access and innovation in senior secondary education.
           </p>
         </motion.div>
 
-        <div className="space-y-12">
-          {PARTNERS.map(({ category, color, orgs }, ci) => (
-            <motion.div
-              key={category}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-20px" }}
-              transition={{ duration: 0.45, delay: ci * 0.06 }}
-            >
-              {/* Category header */}
-              <div className="flex items-center gap-3 mb-5">
-                <div className="h-[3px] w-6 rounded-full" style={{ background: color }} />
-                <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">{category}</h3>
-                <span className="text-xs text-gray-400 bg-white border border-gray-100 px-2 py-0.5 rounded-full">
-                  {orgs.length} organisations
-                </span>
-              </div>
-              {/* Logo grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {orgs.map((org) => (
-                  <LogoBadge key={org.abbr} {...org} />
-                ))}
-              </div>
-            </motion.div>
+        <ul className="max-w-6xl mx-auto flex flex-wrap justify-center gap-4 sm:gap-5" aria-label="Partner organisations">
+          {partners.map((logo, i) => (
+            <PartnerTile key={logo.src} logo={logo} index={i} />
           ))}
-        </div>
+        </ul>
       </div>
     </section>
 

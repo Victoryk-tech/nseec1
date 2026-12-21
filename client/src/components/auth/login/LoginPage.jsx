@@ -1,110 +1,3 @@
-// "use client";
-// import { useState } from "react";
-// import { motion } from "framer-motion";
-// import { Eye, EyeOff, Lock, Mail, Shield } from "lucide-react";
-// import { useAuthStore } from "@/store/authStore";
-// import { useRouter } from "next/router";
-// import Link from "next/link";
-// import { SpinnerInline } from "../ui/DashLoader";
-
-// export default function LoginPage() {
-//   const router = useRouter();
-//   const { login, isLoading } = useAuthStore();
-//   const [form, setForm] = useState({ email: "", password: "" });
-//   const [showPass, setShowPass] = useState(false);
-//   const [errors, setErrors] = useState({});
-
-//   const validate = () => {
-//     const e = {};
-//     if (!form.email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) e.email = "Enter a valid email";
-//     if (!form.password) e.password = "Password is required";
-//     setErrors(e);
-//     return !Object.keys(e).length;
-//   };
-
-//   const handleSubmit = async (e) => {
-//     e.preventDefault();
-//     if (!validate()) return;
-//     const result = await login(form.email, form.password);
-//     if (result.success) router.push("/dashboard");
-//   };
-
-//   return (
-//     <div className="min-h-screen bg-[#082c2c] flex items-center justify-center p-4">
-//       <div className="w-full max-w-md">
-//         <motion.div
-//           initial={{ opacity: 0, y: 24 }}
-//           animate={{ opacity: 1, y: 0 }}
-//           transition={{ duration: 0.5, ease: "easeOut" }}
-//           className="bg-white rounded-3xl shadow-2xl overflow-hidden"
-//         >
-//           {/* Header */}
-//           <div className="bg-gradient-to-br from-[#082c2c] to-[#0e4a4a] px-8 pt-10 pb-8 text-center">
-//             <div className="w-14 h-14 bg-[#24c2c2] rounded-2xl mx-auto flex items-center justify-center mb-4">
-//               <Shield size={28} className="text-white" />
-//             </div>
-//             <h1 className="text-2xl font-bold text-white">Staff Portal</h1>
-//             <p className="text-white/60 text-sm mt-1">NSSEC Dashboard — Authorised Access Only</p>
-//           </div>
-
-//           {/* Form */}
-//           <form onSubmit={handleSubmit} className="px-8 py-8 space-y-5">
-//             <div>
-//               <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email Address</label>
-//               <div className="relative">
-//                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-//                 <input
-//                   type="email"
-//                   value={form.email}
-//                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-//                   placeholder="staff@nssec.gov.ng"
-//                   className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#24c2c2] transition-all ${errors.email ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50 focus:bg-white"}`}
-//                 />
-//               </div>
-//               {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
-//             </div>
-
-//             <div>
-//               <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Password</label>
-//               <div className="relative">
-//                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-//                 <input
-//                   type={showPass ? "text" : "password"}
-//                   value={form.password}
-//                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-//                   placeholder="Enter your password"
-//                   className={`w-full pl-10 pr-11 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#24c2c2] transition-all ${errors.password ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50 focus:bg-white"}`}
-//                 />
-//                 <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-//                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-//                 </button>
-//               </div>
-//               {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
-//             </div>
-
-//             <div className="flex justify-end">
-//               <Link href="/staff-portal/forgot-password" className="text-xs text-[#24c2c2] hover:text-[#1da8a8]">
-//                 Forgot password?
-//               </Link>
-//             </div>
-
-//             <button
-//               type="submit"
-//               disabled={isLoading}
-//               className="w-full py-3 bg-[#24c2c2] hover:bg-[#1da8a8] text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
-//             >
-//               {isLoading ? <><SpinnerInline size={16} color="#fff" /> Signing in…</> : "Sign In"}
-//             </button>
-//           </form>
-
-//           <div className="px-8 pb-6 text-center">
-//             <p className="text-xs text-gray-400">This portal is restricted to NSSEC staff only.<br/>Unauthorised access is prohibited.</p>
-//           </div>
-//         </motion.div>
-//       </div>
-//     </div>
-//   );
-// }
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -185,10 +78,11 @@ export default function LoginPage() {
     if (!validatePassword()) return;
     const result = await login(form.email, form.password);
     if (result.success) {
-      // MFA/verification step is bypassed here — email + password alone is
-      // enough to sign in. The staff-portal/verification page and its
-      // components are left in place, just not routed to from here.
-      if (result.requiresPasswordChange) {
+      // Password accepted → enter the 6-digit code emailed to the user.
+      // (The pending session lives in the auth store, never in the URL.)
+      if (result.requiresMfa) {
+        router.push("/staff-portal/verification");
+      } else if (result.requiresPasswordChange) {
         router.push("/staff-portal/change-password");
       } else {
         router.push("/dashboard");
@@ -316,14 +210,17 @@ export default function LoginPage() {
                         onChange={(e) => setForm({ ...form, password: e.target.value })}
                         placeholder="Enter your password"
                         autoFocus
-                        className={`w-full pl-10 pr-11 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#24c2c2] transition-all ${
+                        className={`w-full pl-10 pr-11 py-3 border rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#24c2c2] transition-all ${
                           errors.password ? "border-red-300 bg-red-50" : "border-gray-200 bg-gray-50 focus:bg-white"
                         }`}
                       />
                       <button
                         type="button"
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={() => setShowPass(!showPass)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        aria-label={showPass ? "Hide password" : "Show password"}
+                        aria-pressed={!!showPass}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 z-10 p-1.5 rounded-md text-gray-400 hover:text-gray-700 cursor-pointer"
                       >
                         {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>

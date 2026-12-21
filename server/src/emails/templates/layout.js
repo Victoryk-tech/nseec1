@@ -1,3 +1,7 @@
+/** Escape user-supplied text before it is placed in email HTML. */
+export const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 export const emailLayout = ({ title, preheader = "", content, footerText = "" }) => `
 <!DOCTYPE html>
 <html lang="en">

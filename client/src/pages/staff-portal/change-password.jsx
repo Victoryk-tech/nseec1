@@ -3,7 +3,7 @@ import { getAuthLayout } from "@/components/auth/layout/AuthLayout";
 import ChangePasswordPage from "@/components/auth/change-password/ChangePasswordPage";
 
 const metadata = {
-  title: "Set Password — NSSEC Staff",
+  title: "Set Password | NSSEC Staff",
   robots: { index: false, follow: false },
 };
 

@@ -1,10 +1,11 @@
-import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/gmail.js";
+import { emailLayout, esc } from "../templates/layout.js";
+import { sendEmail } from "../../config/mailer.js";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "nssecdata2025@gmail.com";
 const SITE_URL = process.env.CLIENT_URL || "https://nssec.gov.ng";
 
-export const sendMandEConfirmationEmail = async ({ schoolName, schoolEmail, submissionId, submissionType }) => {
+export const sendMandEConfirmationEmail = async ({ schoolName: rawSchool, schoolEmail, submissionId: rawId, submissionType }) => {
+  const schoolName = esc(rawSchool), submissionId = esc(rawId);
   if (!schoolEmail) return;
 
   const html = emailLayout({
@@ -50,38 +51,9 @@ export const sendMandEConfirmationEmail = async ({ schoolName, schoolEmail, subm
 
   await sendEmail({
     to: schoolEmail,
-    subject: `M&E Submission Confirmed — ${schoolName} | NSSEC`,
+    subject: `M&E Submission Confirmed — ${String(rawSchool).replace(/\s+/g, " ").slice(0, 80)} | NSSEC`,
     html,
     replyTo: ADMIN_EMAIL,
   });
 };
 
-export const sendMandEAdminNotification = async ({ schoolName, schoolEmail, state, submissionType, submissionId }) => {
-  const html = emailLayout({
-    title: "New M&E Submission — NSSEC Admin",
-    preheader: `New M&E submission received from ${schoolName}, ${state}`,
-    content: `
-      <h2 class="title">New M&amp;E Submission</h2>
-      <p class="text">A new Monitoring and Evaluation form has been submitted.</p>
-
-      <div class="info-box">
-        <p><strong>School:</strong> ${schoolName}</p>
-        ${state ? `<p style="margin-top:6px;"><strong>State:</strong> ${state}</p>` : ""}
-        ${schoolEmail ? `<p style="margin-top:6px;"><strong>School Email:</strong> ${schoolEmail}</p>` : ""}
-        <p style="margin-top:6px;"><strong>Submission ID:</strong> ${submissionId}</p>
-        <p style="margin-top:6px;"><strong>Type:</strong> ${submissionType === "pdf" ? "PDF Upload" : "Online Web Form"}</p>
-      </div>
-
-      <div class="btn-wrap">
-        <a href="${SITE_URL}/dashboard/mande" class="btn">Review in Dashboard</a>
-      </div>
-    `,
-    footerText: `NSSEC Admin &mdash; <a href="${SITE_URL}">nssec.gov.ng</a>`,
-  });
-
-  await sendEmail({
-    to: ADMIN_EMAIL,
-    subject: `New M&E Submission — ${schoolName} | NSSEC`,
-    html,
-  });
-};

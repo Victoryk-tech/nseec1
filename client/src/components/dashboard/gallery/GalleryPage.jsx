@@ -3,14 +3,14 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Images, Plus, Trash2, Edit2, Eye, X, Upload,
-  ImageIcon, Video, Star, Hash,
-} from "lucide-react";
+  ImageIcon, Video, Star, Hash } from "lucide-react";
 import toast from "react-hot-toast";
 import { useGalleryAdminStore } from "@/store/galleryStore";
 import { useUIStore } from "@/store/uiStore";
 import DashboardHeader from "@/components/dashboard/layout/DashboardHeader";
 import StatsCard from "@/components/dashboard/ui/StatsCard";
 import { StatCardSkeleton } from "@/components/dashboard/ui/DashLoader";
+import EmptyState from "@/components/dashboard/ui/EmptyState";
 
 const EMPTY_FORM = {
   title: "",
@@ -210,16 +210,17 @@ export default function GalleryPage() {
             ))}
           </div>
         ) : albums.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed border-gray-200 rounded-xl">
-            <Images className="w-12 h-12 text-gray-200 mb-3" />
-            <p className="text-lg font-semibold text-gray-400 mb-1">No albums yet</p>
-            <p className="text-xs text-gray-400 mb-4">Create your first gallery album</p>
-            <button
-              onClick={openCreate}
-              className="px-5 py-2.5 bg-[#082c2c] text-white text-sm rounded-xl hover:bg-[#0e4a4a] transition-colors"
-            >
-              Create Album
-            </button>
+          <div className="border border-dashed border-gray-200 rounded-2xl bg-white">
+            <EmptyState
+              art="gallery"
+              title="No albums yet"
+              description="Share photos from NSSEC events — albums appear in the website's photo gallery."
+              action={
+                <button onClick={openCreate} className="px-5 py-2.5 bg-[#082c2c] text-white text-sm font-semibold rounded-xl hover:bg-[#0e4a4a] transition-colors">
+                  Create album
+                </button>
+              }
+            />
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

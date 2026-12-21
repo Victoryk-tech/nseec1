@@ -1,3 +1,5 @@
+import { API_URL } from "@/lib/api/content";
+
 export function formatDate(d) {
   if (!d) return "";
   return new Date(d).toLocaleDateString("en-NG", {
@@ -35,14 +37,14 @@ export function isExternalPressRelease(post) {
 }
 
 export function getPressReleaseHref(post) {
-  return post?.sourceUrl || `/media/press-release/${post?.slug?.current || ""}`;
+  return post?.sourceUrl || `/media/press-release/${post?.slug || ""}`;
 }
 
 // Fire-and-forget view increment. Safe to call alongside an external
 // target="_blank" navigation since the origin tab stays open.
-export function trackPressReleaseView(slug) {
-  if (!slug) return;
-  fetch(`/api/views/${slug}?type=mediaPost`, { method: "POST" }).catch(() => {});
+export function trackPressReleaseView(id) {
+  if (!id) return;
+  fetch(`${API_URL}/posts/${id}/view`, { method: "POST" }).catch(() => {});
 }
 
 export function computeRelated(current, all) {

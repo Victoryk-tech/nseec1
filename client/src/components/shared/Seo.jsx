@@ -1,6 +1,39 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { SITE, absoluteUrl } from "@/lib/seo/config";
+import { breadcrumbSchema } from "@/lib/seo/structuredData";
+
+// Staff-only areas: never indexed, no keywords/breadcrumbs.
+const PRIVATE = /^\/(dashboard|staff-portal)(\/|$)/;
+
+// Readable labels for URL segments in auto-generated breadcrumbs.
+const SEGMENT_LABELS = {
+  about: "About", media: "Media", "nssec-news": "News", "press-release": "Press Releases",
+  "photo-gallery": "Photo Gallery", publications: "Publications", publish: "Publications",
+  departments: "Departments", unit: "Units", programs: "Programs", projects: "Projects",
+  "education-data": "Education Data", category: "Category", tag: "Tag", contact: "Contact",
+};
+const titleCase = (seg) =>
+  SEGMENT_LABELS[seg] ||
+  decodeURIComponent(seg).replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Use " | " as the one title separator (e.g. "Dashboard | NSSEC"). */
+const normalizeTitle = (t) =>
+  String(t || "").trim().replace(/\s+[—–-]\s+(?=(NSSEC|National Senior))/g, SITE.titleSeparator);
+
+/** Page keywords first, then site keywords — deduplicated, capped. */
+function mergeKeywords(pageKeywords) {
+  const list = [].concat(
+    typeof pageKeywords === "string" ? pageKeywords.split(",") : pageKeywords || [],
+    SITE.keywords
+  );
+  const seen = new Set();
+  return list
+    .map((k) => String(k || "").trim())
+    .filter((k) => k && !seen.has(k.toLowerCase()) && seen.add(k.toLowerCase()))
+    .slice(0, 30)
+    .join(", ");
+}
 
 /**
  * Per-page <head> manager for the Pages Router.
@@ -28,13 +61,15 @@ export default function Seo({
   const path = (asPath || "/").split(/[?#]/)[0];
 
   // Append the brand only when the title doesn't already carry it.
-  const hasBrand = /NSSEC|National Senior Secondary Education Commission/i.test(title || "");
-  const fullTitle = !title ? SITE.defaultTitle : hasBrand ? title : `${title}${SITE.titleSuffix}`;
+  const isPrivate = PRIVATE.test(path);
+  const cleanTitle = normalizeTitle(title);
+  const hasBrand = /NSSEC|National Senior Secondary Education Commission/i.test(cleanTitle);
+  const fullTitle = !cleanTitle ? SITE.defaultTitle : hasBrand ? cleanTitle : `${cleanTitle}${SITE.titleSuffix}`;
   const desc = description || SITE.description;
   const canonical = absoluteUrl(alternates?.canonical || path);
 
-  const index = noindex ? false : robots?.index ?? true;
-  const follow = noindex ? false : robots?.follow ?? true;
+  const index = noindex || isPrivate ? false : robots?.index ?? true;
+  const follow = noindex || isPrivate ? false : robots?.follow ?? true;
   const robotsContent =
     index && follow
       ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
@@ -44,9 +79,24 @@ export default function Seo({
     typeof img === "string" ? { url: img } : img
   );
   const twitterImage = [].concat(twitter.images || [])[0] || ogImages[0]?.url;
-  const keywordList = Array.isArray(keywords) ? keywords.filter(Boolean).join(", ") : keywords;
+  const keywordList = isPrivate ? "" : mergeKeywords(keywords);
   const ogType = openGraph.type || "website";
   const schemas = [].concat(jsonLd || []).filter(Boolean);
+
+  // Auto BreadcrumbList for public inner pages that don't supply their own.
+  const segments = path.split("/").filter(Boolean);
+  if (index && segments.length && !schemas.some((s) => s?.["@type"] === "BreadcrumbList")) {
+    const pageName = (cleanTitle || "").split(SITE.titleSeparator)[0].trim();
+    schemas.push(
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        ...segments.map((seg, i) => ({
+          name: i === segments.length - 1 && pageName ? pageName : titleCase(seg),
+          path: "/" + segments.slice(0, i + 1).join("/"),
+        })),
+      ])
+    );
+  }
 
   return (
     <Head>
@@ -55,6 +105,13 @@ export default function Seo({
       {keywordList ? <meta key="keywords" name="keywords" content={keywordList} /> : null}
       <meta key="robots" name="robots" content={robotsContent} />
       {index ? <link key="canonical" rel="canonical" href={canonical} /> : null}
+      {index ? <link key="hreflang" rel="alternate" hrefLang="en-NG" href={canonical} /> : null}
+      {index ? <link key="hreflang-default" rel="alternate" hrefLang="x-default" href={canonical} /> : null}
+      {SITE.verification.google ? (
+        <meta key="google-site-verification" name="google-site-verification" content={SITE.verification.google} />
+      ) : null}
+      {SITE.verification.bing ? <meta key="msvalidate" name="msvalidate.01" content={SITE.verification.bing} /> : null}
+      <meta key="googlebot" name="googlebot" content={robotsContent} />
 
       <meta key="og:type" property="og:type" content={ogType} />
       <meta key="og:site_name" property="og:site_name" content={openGraph.siteName || SITE.name} />

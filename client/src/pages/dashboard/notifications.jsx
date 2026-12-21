@@ -3,7 +3,7 @@ import { getDashboardLayout } from "@/components/dashboard/layout/DashboardShell
 import NotificationsPage from "@/components/dashboard/notifications/NotificationsPage";
 
 const metadata = {
-  title: "Notifications — NSSEC Dashboard",
+  title: "Notifications | NSSEC Dashboard",
   robots: { index: false },
 };
 

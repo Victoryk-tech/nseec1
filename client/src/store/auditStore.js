@@ -43,4 +43,17 @@ export const useAuditStore = create((set, get) => ({
       set({ isLoading: false });
     }
   },
+
+  /** Delete selected log entries (superAdmin). The deletion is itself audited. */
+  bulkDelete: async (ids) => {
+    try {
+      const { data } = await dashApi.post("/audit/bulk-delete", { ids });
+      toast.success(data.message);
+      await Promise.all([get().fetchLogs(), get().fetchStats()]);
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
+      return false;
+    }
+  },
 }));

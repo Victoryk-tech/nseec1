@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authenticate, requireRole } from "../middleware/auth.js";
 import { uploadSingle, handleUploadError } from "../middleware/upload.js";
+import { formLimiter } from "../middleware/rateLimiter.js";
 import {
   submitWebForm,
   submitPdf,
@@ -12,9 +13,10 @@ import {
 const router = Router();
 
 // Public routes
-router.post("/submit", submitWebForm);
+router.post("/submit", formLimiter, submitWebForm);
 router.post(
   "/submit-pdf",
+  formLimiter,
   uploadSingle("pdf", ["application/pdf"]),
   handleUploadError,
   submitPdf
