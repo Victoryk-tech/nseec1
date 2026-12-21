@@ -7,7 +7,7 @@ import {
 import { authenticate, requireRole } from "../middleware/auth.js";
 import { auditMiddleware } from "../middleware/audit.js";
 import { uploadFieldsToDisk, handleUploadError } from "../middleware/upload.js";
-import { uploadLimiter } from "../middleware/rateLimiter.js";
+import { uploadLimiter, counterLimiter } from "../middleware/rateLimiter.js";
 
 const router = Router();
 
@@ -34,8 +34,8 @@ router.get("/", getPublications);
 router.get("/slugs", getPublicationSlugs);
 router.get("/stats", authenticate, requireRole("superAdmin", "admin", "editor", "viewer"), getPublicationStats);
 router.get("/:slug", getPublication);
-router.post("/:id/view", trackView);
-router.post("/:id/download", trackDownload);
+router.post("/:id/view", counterLimiter, trackView);
+router.post("/:id/download", counterLimiter, trackDownload);
 
 // ── Admin routes ──────────────────────────────────────────────────────────────
 router.post(

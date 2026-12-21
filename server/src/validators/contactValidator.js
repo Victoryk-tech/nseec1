@@ -6,8 +6,9 @@ export const submitContactValidator = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Full name must be at least 2 characters"),
   body("email")
+    .trim()
     .isEmail()
-    .normalizeEmail()
+    .toLowerCase()
     .withMessage("A valid email address is required"),
   body("subject")
     .trim()
@@ -33,10 +34,3 @@ export const updateContactValidator = [
   body("assignedTo").optional().isMongoId(),
 ];
 
-export const replyContactValidator = [
-  param("id").isMongoId().withMessage("Invalid contact ID"),
-  body("message")
-    .trim()
-    .isLength({ min: 10, max: 5000 })
-    .withMessage("Reply must be 10-5000 characters"),
-];

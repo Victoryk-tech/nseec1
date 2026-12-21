@@ -2,8 +2,8 @@ import { SITE_URL } from "@/lib/seo/config";
 import { DEPARTMENTS, UNITS } from "@/lib/data/departments-units-data";
 import { publications } from "@/lib/data/publications";
 import {
-  getNewsSlugs,
-  getPressReleaseSlugs,
+  getPostSitemapEntries,
+  getTaxonomy,
   getGallerySlugs,
   getPublicationSlugs,
 } from "@/lib/server/content";
@@ -71,20 +71,24 @@ function urlEntry(path, changefreq, priority, lastmod) {
 export async function getServerSideProps({ res }) {
   const now = new Date().toISOString();
   // Each source is time-boxed and fails soft to [], so one slow backend can't break the sitemap.
-  const [news, press, gallery, pubs] = await Promise.all([
-    getNewsSlugs(),
-    getPressReleaseSlugs(),
+  const [news, press, gallery, pubs, taxonomy] = await Promise.all([
+    getPostSitemapEntries("news"),
+    getPostSitemapEntries("press-release"),
     getGallerySlugs(),
     getPublicationSlugs(),
+    getTaxonomy().then((r) => r.data || { categories: [], tags: [] }),
   ]);
+  const lastmod = (d) => (d ? new Date(d).toISOString() : now);
 
   const entries = [
     ...STATIC_ROUTES.map(([p, f, pr]) => urlEntry(p, f, pr, now)),
     ...DEPARTMENTS.map((d) => urlEntry(d.path, "monthly", 0.7, now)),
     ...UNITS.map((u) => urlEntry(u.path, "monthly", 0.6, now)),
     ...publications.map((p) => urlEntry(`/publish/${p.slug}`, "monthly", 0.5, now)),
-    ...news.map((s) => urlEntry(`/media/nssec-news/${encodeURIComponent(s)}`, "weekly", 0.8, now)),
-    ...press.map((s) => urlEntry(`/media/press-release/${encodeURIComponent(s)}`, "weekly", 0.7, now)),
+    ...news.map((s) => urlEntry(`/media/nssec-news/${encodeURIComponent(s.slug)}`, "weekly", 0.8, lastmod(s.updatedAt))),
+    ...press.map((s) => urlEntry(`/media/press-release/${encodeURIComponent(s.slug)}`, "monthly", 0.7, lastmod(s.updatedAt))),
+    ...taxonomy.categories.map((c) => urlEntry(`/category/${encodeURIComponent(c.slug)}`, "weekly", 0.6, now)),
+    ...taxonomy.tags.map((t) => urlEntry(`/tag/${encodeURIComponent(t.slug)}`, "weekly", 0.4, now)),
     ...gallery.map((s) => urlEntry(`/media/photo-gallery/${encodeURIComponent(s)}`, "monthly", 0.6, now)),
     ...pubs.map((s) => urlEntry(`/publications/${encodeURIComponent(s)}`, "monthly", 0.7, now)),
   ];

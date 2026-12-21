@@ -5,9 +5,10 @@ import StatsSection from "./StatsSection";
 import QuickAccessGrid from "./QuickAccessGrid";
 import ProgramsPreview from "./ProgramsPreview";
 import CoreFocusSection from "./CoreFocusSection";
+import Partners from "./Partners";
 import CTASection from "./CTASection";
 
-export default function HomePage() {
+export default function HomePage({ partners = [] }) {
   return (
     <div className="min-h-screen bg-white">
       <HeroSection />
@@ -17,7 +18,7 @@ export default function HomePage() {
       <QuickAccessGrid />
       <ProgramsPreview />
       <CoreFocusSection />
-     {/* news */}
+      <Partners logos={partners} />
       <CTASection />
     </div>
   );

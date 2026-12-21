@@ -4,8 +4,6 @@ import { Playfair_Display } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { getSiteLayout } from "@/components/landingpages/layout/SiteLayout";
 
-// Variable font: one self-hosted file covers every weight, no layout shift,
-// no render-blocking request to Google.
 const playfair = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-playfair",

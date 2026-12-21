@@ -1,7 +1,8 @@
-import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/gmail.js";
+import { emailLayout, esc } from "../templates/layout.js";
+import { sendEmail } from "../../config/mailer.js";
 
-export const sendContactConfirmationEmail = async ({ name, email, subject }) => {
+export const sendContactConfirmationEmail = async ({ name: rawName, email, subject: rawSubject }) => {
+  const name = esc(rawName), subject = esc(rawSubject);
   const html = emailLayout({
     title: "We received your message",
     preheader: "Thank you for contacting NSSEC. We'll respond shortly.",
@@ -25,22 +26,3 @@ export const sendContactConfirmationEmail = async ({ name, email, subject }) => 
   return sendEmail({ to: email, subject: "We received your message — NSSEC", html, replyTo: process.env.EMAIL_REPLY_TO });
 };
 
-export const sendContactReplyEmail = async ({ name, email, subject, replyMessage }) => {
-  const html = emailLayout({
-    title: `Re: ${subject}`,
-    preheader: `NSSEC has responded to your enquiry: ${subject}`,
-    content: `
-      <h1 class="title">Response to Your Enquiry</h1>
-      <p class="text">Dear ${name}, here is our response to your enquiry.</p>
-      <div class="divider"></div>
-      <div class="info-box">
-        <p style="white-space:pre-wrap;line-height:1.8;">${replyMessage}</p>
-      </div>
-      <div class="divider"></div>
-      <p class="small-text">This is a reply to your original message with subject: <em>${subject}</em></p>
-    `,
-    footerText: "Please do not reply directly to this email. Use the contact form on our website.",
-  });
-
-  return sendEmail({ to: email, subject: `Re: ${subject} — NSSEC`, html, replyTo: process.env.EMAIL_REPLY_TO });
-};

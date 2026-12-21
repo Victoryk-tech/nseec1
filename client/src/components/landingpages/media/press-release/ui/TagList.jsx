@@ -13,7 +13,7 @@ export default function TagList({ tags }) {
         {tags.map((tag) => (
           <Link
             key={tag._id}
-            href={`/media/press-release?tag=${tag.slug || tag.title}`}
+            href={`/tag/${encodeURIComponent(tag.slug || tag.title)}`}
             className="px-4 py-1.5 text-sm font-medium rounded-full bg-[#24c2c2]/10 text-[#0e4f6b] border border-[#24c2c2]/20 hover:bg-[#24c2c2] hover:text-white hover:border-[#24c2c2] transition-all duration-150"
           >
             {tag.title}

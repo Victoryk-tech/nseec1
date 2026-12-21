@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
 import {
-  Users, Mail, MessageSquare, ImageIcon, Activity, ClipboardList,
+  Users, Mail, MessageSquare, Activity, ClipboardList,
   BookOpen, ArrowRight, TrendingUp, TrendingDown, Minus, Zap,
-  Plus, BarChart2, Bell,
-} from "lucide-react";
+  Plus, Bell, Newspaper } from "lucide-react";
 import Link from "next/link";
+import { IconTile } from "@/components/dashboard/ui/StatsCard";
 import { useAuthStore } from "@/store/authStore";
 import { useAuditStore } from "@/store/auditStore";
 import DashboardHeader from "@/components/dashboard/layout/DashboardHeader";
@@ -14,6 +14,7 @@ import Badge from "@/components/dashboard/ui/Badge";
 import { StatCardSkeleton } from "@/components/dashboard/ui/DashLoader";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import dashApi from "@/lib/api/dashApi";
+import EmptyState from "@/components/dashboard/ui/EmptyState";
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -53,9 +54,7 @@ function StatCard({ icon: Icon, label, value, sub, color, trend, link, delay = 0
     >
       <div className={`absolute top-0 right-0 w-20 h-20 rounded-full ${c.bg} opacity-50 translate-x-6 -translate-y-6`} />
       <div className="relative">
-        <div className={`w-10 h-10 ${c.bg} rounded-xl flex items-center justify-center mb-4 ring-4 ${c.ring}`}>
-          <Icon size={18} className={c.icon} />
-        </div>
+        <div className="mb-4"><IconTile icon={Icon} color={color} /></div>
         <div className="flex items-end justify-between gap-2">
           <div>
             <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums leading-none">
@@ -143,11 +142,11 @@ export default function DashboardHome() {
           ) : (
             <>
               <StatCard icon={Mail}         label="Subscribers"        value={dashStats?.subscribers?.total ?? 0}    sub={`${dashStats?.subscribers?.active ?? 0} active`}     color="teal"   link="/dashboard/subscribers" />
-              <StatCard icon={MessageSquare}label="Contact Messages"    value={dashStats?.contacts?.total ?? 0}       sub={`${dashStats?.contacts?.unreplied ?? 0} unreplied`}  color="amber"  link="/dashboard/contacts" />
-              <StatCard icon={ImageIcon}    label="Media Files"         value={dashStats?.media?.total ?? 0}          color="blue"   link="/dashboard/media" />
+              <StatCard icon={MessageSquare}label="Contact Messages"    value={dashStats?.contacts?.total ?? 0}       sub={`${dashStats?.contacts?.unread ?? 0} unread`}  color="amber"  link="/dashboard/contacts" />
+              <StatCard icon={Newspaper}    label="News Published"      value={dashStats?.posts?.news ?? 0}           sub={`${dashStats?.posts?.press ?? 0} press releases`} color="blue"   link="/dashboard/nssec-news" />
               <StatCard icon={Users}        label="Staff Members"       value={dashStats?.users?.total ?? 0}          sub={`${dashStats?.users?.active ?? 0} active`}           color="green"  link="/dashboard/users" />
               <StatCard icon={ClipboardList}label="M&E Submissions"     value={dashStats?.mande?.total ?? 0}          sub={`${dashStats?.mande?.pending ?? 0} pending`}         color="purple" link="/dashboard/mande" />
-              <StatCard icon={BookOpen}     label="Publications"        value={dashStats?.publications?.total ?? 0}   color="indigo" link="/dashboard/publications" />
+              <StatCard icon={BookOpen}     label="Publications"        value={dashStats?.publications?.total ?? 0}   sub={`${dashStats?.publications?.downloads ?? 0} downloads`} color="indigo" link="/dashboard/publications" />
             </>
           )}
         </motion.div>
@@ -184,9 +183,8 @@ export default function DashboardHome() {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-[220px] flex flex-col items-center justify-center text-gray-300">
-                <BarChart2 size={32} className="mb-2" />
-                <p className="text-sm">No subscriber data yet</p>
+              <div className="h-[220px] flex items-center justify-center">
+                <EmptyState art="chart" size="sm" title="No new subscribers this week" description="Sign-ups from the last 7 days will chart here." />
               </div>
             )}
           </div>
@@ -219,10 +217,7 @@ export default function DashboardHome() {
                 </motion.div>
               ))}
               {logs.length === 0 && (
-                <div className="flex-1 flex flex-col items-center justify-center py-8 text-gray-300">
-                  <Activity size={24} className="mb-2" />
-                  <p className="text-xs">No activity yet</p>
-                </div>
+                <EmptyState art="shield" size="sm" title="All quiet" description="Recent staff activity shows up here." />
               )}
             </div>
           </div>

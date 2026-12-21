@@ -4,7 +4,7 @@ import {ChevronRight, User, Calendar, Eye, Clock} from 'lucide-react'
 import {formatDate, formatViews} from './utils'
 
 export default function HeroSection({post, views, readTime}) {
-  const imgSrc = post.featuredImageCloudinaryUrl || post.featuredImage?.url || post.imageUrl
+  const imgSrc = post.imageUrl
 
   return (
     <div className="relative w-full h-[55vh] min-h-[380px] max-h-[640px] overflow-hidden bg-[#0e4f6b]">
@@ -14,7 +14,7 @@ export default function HeroSection({post, views, readTime}) {
           alt={post.featuredImage?.alt || post.title}
           fill
           className="object-cover opacity-60"
-          unoptimized
+          sizes="100vw"
           priority
         />
       )}
@@ -46,12 +46,12 @@ export default function HeroSection({post, views, readTime}) {
               {cat.title}
             </span>
           ))}
-          {post.breakingNews && (
+          {post.breaking && (
             <span className="px-3 py-1 bg-red-500 text-white text-xs font-bold rounded-full uppercase tracking-widest animate-pulse">
               Breaking
             </span>
           )}
-          {post.trendingNews && (
+          {post.trending && (
             <span className="px-3 py-1 bg-orange-500 text-white text-xs font-bold rounded-full uppercase tracking-widest">
               Trending
             </span>
@@ -74,7 +74,7 @@ export default function HeroSection({post, views, readTime}) {
                     alt={post.author.name}
                     fill
                     className="object-cover"
-                    unoptimized
+                    sizes="48px"
                   />
                 </div>
               ) : (

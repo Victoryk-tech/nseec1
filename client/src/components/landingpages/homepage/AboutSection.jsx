@@ -27,7 +27,7 @@ const IMAGES = [
 
 export default function AboutSection() {
   return (
-    <section className="py-24 sm:py-32 bg-white">
+    <section className="py-24 sm:py-32 bg-white overflow-x-clip">
       <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16">
         {/* Top: two-column text + image */}
         <div className="grid lg:grid-cols-2 gap-16 xl:gap-24 items-center mb-20">

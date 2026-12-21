@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import dashApi from "@/lib/api/dashApi";
 import toast from "react-hot-toast";
+import { useNotificationStore } from "@/store/notificationStore";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const API = () => process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
@@ -127,18 +128,6 @@ export const useContactStore = create((set, get) => ({
     }
   },
 
-  replyToContact: async (id, message) => {
-    try {
-      const { data } = await dashApi.post(`/contacts/${id}/reply`, { message });
-      set((s) => ({ contacts: s.contacts.map((c) => (c._id === id ? data.data.contact : c)), selected: data.data.contact }));
-      toast.success("Reply sent");
-      return { success: true };
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Reply failed");
-      return { success: false };
-    }
-  },
-
   deleteContact: async (id) => {
     try {
       await dashApi.delete(`/contacts/${id}`);
@@ -146,6 +135,19 @@ export const useContactStore = create((set, get) => ({
       toast.success("Contact deleted");
     } catch {
       toast.error("Delete failed");
+    }
+  },
+
+  /** Bulk "delete" | "read" | "new" | "archived". Refreshes the list, stats and badges. */
+  bulkAction: async (action, ids) => {
+    try {
+      const { data } = await dashApi.post("/contacts/bulk", { action, ids });
+      toast.success(data.message);
+      await Promise.all([get().fetchContacts(), get().fetchStats(), useNotificationStore.getState().refreshSummary()]);
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Bulk action failed");
+      return false;
     }
   },
 }));

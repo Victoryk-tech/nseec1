@@ -65,7 +65,7 @@ export default function PublicationCard({ pub, onDownload }) {
               alt={title}
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-300"
-              unoptimized
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             />
           ) : (
             <div className="flex flex-col items-center justify-center text-gray-300 h-full w-full bg-gradient-to-b from-gray-50 to-gray-100">

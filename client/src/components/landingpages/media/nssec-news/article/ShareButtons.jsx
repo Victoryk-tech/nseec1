@@ -1,4 +1,5 @@
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
+import {absoluteUrl} from '@/lib/seo/config'
 import {Twitter, Facebook, Linkedin, MessageSquare, Share2, Link2, Check} from 'lucide-react'
 
 const PLATFORMS = [
@@ -37,7 +38,11 @@ const PLATFORMS = [
 
 export default function ShareButtons({url, title, hashtags = []}) {
   const [copied, setCopied] = useState(false)
-  const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${url}` : url
+  // Canonical URL: same on server and client, so hydration matches.
+  const fullUrl = absoluteUrl(url)
+  // Native share sheet is browser-only; detect after mount.
+  const [canNativeShare, setCanNativeShare] = useState(false)
+  useEffect(() => setCanNativeShare(typeof navigator !== 'undefined' && !!navigator.share), [])
 
   const copyLink = async () => {
     try {
@@ -83,7 +88,7 @@ export default function ShareButtons({url, title, hashtags = []}) {
         {copied ? 'Copied!' : 'Copy link'}
       </button>
 
-      {typeof navigator !== 'undefined' && navigator.share && (
+      {canNativeShare && (
         <button
           onClick={nativeShare}
           title="Share"

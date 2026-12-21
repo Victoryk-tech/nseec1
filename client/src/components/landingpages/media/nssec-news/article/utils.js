@@ -1,15 +1,3 @@
-export function calcReadTime(content) {
-  if (!content || !Array.isArray(content)) return 1
-  const words = content
-    .filter((b) => b._type === 'block')
-    .flatMap((b) => b.children?.map((c) => c.text || '') || [])
-    .join(' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length
-  return Math.max(1, Math.ceil(words / 200))
-}
-
 export function formatDate(dateString) {
   if (!dateString) return ''
   return new Date(dateString).toLocaleDateString('en-NG', {
@@ -24,17 +12,6 @@ export function formatViews(n) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`
   return String(n)
-}
-
-export function extractHeadings(content) {
-  if (!content || !Array.isArray(content)) return []
-  return content
-    .filter((b) => b._type === 'block' && (b.style === 'h2' || b.style === 'h3'))
-    .map((b) => ({
-      id: b._key,
-      text: b.children?.map((c) => c.text).join('') || '',
-      level: b.style,
-    }))
 }
 
 export const CATEGORY_COLORS = {

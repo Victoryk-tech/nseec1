@@ -1,7 +1,8 @@
-import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/resend.js";
+import { emailLayout, esc } from "../templates/layout.js";
+import { sendEmail } from "../../config/mailer.js";
 
-export const sendPasswordResetEmail = async ({ name, email, resetUrl, expiresIn = "1 hour" }) => {
+export const sendPasswordResetEmail = async ({ name: rawName, email, resetUrl, expiresIn = "1 hour" }) => {
+  const name = rawName ? esc(rawName) : "";
   const html = emailLayout({
     title: "Reset Your Password",
     preheader: "You requested a password reset for your NSSEC account.",
@@ -24,7 +25,8 @@ export const sendPasswordResetEmail = async ({ name, email, resetUrl, expiresIn 
   return sendEmail({ to: email, subject: "Reset Your NSSEC Dashboard Password", html });
 };
 
-export const sendPasswordChangedEmail = async ({ name, email }) => {
+export const sendPasswordChangedEmail = async ({ name: rawName, email }) => {
+  const name = rawName ? esc(rawName) : "";
   const html = emailLayout({
     title: "Password Changed Successfully",
     preheader: "Your NSSEC account password was changed.",

@@ -8,12 +8,12 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import { useBlogContext } from "@/context/BlogContext";
+import { useSchools } from "@/context/SchoolsContext";
 
 const Schools = () => {
   const {
-    schools,
-    filteredSchools,
+    total,
+    fetchAllFiltered,
     selectedState,
     setSelectedState,
     schoolSearchTerm,
@@ -27,15 +27,15 @@ const Schools = () => {
     nextPage,
     prevPage,
     goToPage,
-  } = useBlogContext();
+  } = useSchools();
 
 
   // Export handler
-  const handleExport = () => {
+  const handleExport = async () => {
     const headers = ["Name", "State", "LGA", "Type", "Ownership", "Status"];
-    const rows = filteredSchools.map(s =>
-      [s.name, s.state, s.lga, s.type, s.ownership, s.status].join(",")
-    );
+    const all = await fetchAllFiltered();
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = all.map((s) => [s.name, s.state, s.lga, s.type, s.ownership, s.status].map(cell).join(","));
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -237,11 +237,11 @@ const Schools = () => {
       </div>
 
       {/* Pagination */}
-      {schools.length > 5 && (
+      {total > 5 && (
         <div className="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
           <div className="text-sm text-gray-600">
             Showing {(currentPage - 1) * 5 + 1} to{" "}
-            {Math.min(currentPage * 5, schools.length)} of {schools.length}{" "}
+            {Math.min(currentPage * 5, total)} of {total}{" "}
             schools
           </div>
           <div className="flex space-x-2">
@@ -253,7 +253,11 @@ const Schools = () => {
               Previous
             </button>
 
-            {Array.from({ length: totalPages }).map((_, idx) => (
+            {/* Sliding window of at most 7 page buttons */}
+            {Array.from({ length: Math.min(totalPages, 7) }).map((_, i) => {
+              const start = Math.min(Math.max(1, currentPage - 3), Math.max(1, totalPages - 6));
+              const idx = start + i - 1;
+              return (
               <button
                 key={idx}
                 onClick={() => goToPage(idx + 1)}
@@ -265,7 +269,8 @@ const Schools = () => {
               >
                 {idx + 1}
               </button>
-            ))}
+              );
+            })}
 
             <button
               onClick={nextPage}

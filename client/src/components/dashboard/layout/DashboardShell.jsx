@@ -5,6 +5,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import DashboardLayout from "./DashboardLayout";
 import { PageLoader } from "../ui/DashLoader";
+import NotificationToasts from "../notifications/NotificationToasts";
 
 /**
  * Auth-guarded shell for every /dashboard page. Because pages share this
@@ -38,10 +39,17 @@ export default function DashboardShell({ children }) {
     <>
       {/* Fallback while auth resolves; each page's <Seo> overrides it (same keys). */}
       <Head>
-        <title key="title">Dashboard — NSSEC</title>
+        <title key="title">Dashboard | NSSEC</title>
         <meta key="robots" name="robots" content="noindex, nofollow" />
       </Head>
-      {!isInitialized || !user ? <PageLoader /> : <DashboardLayout>{children}</DashboardLayout>}
+      {!isInitialized || !user ? (
+        <PageLoader />
+      ) : (
+        <>
+          <NotificationToasts />
+          <DashboardLayout>{children}</DashboardLayout>
+        </>
+      )}
     </>
   );
 }

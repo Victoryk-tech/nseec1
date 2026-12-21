@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import User from "../models/User.js";
+import * as Users from "../repositories/userRepository.js";
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -20,7 +20,9 @@ import logger from "../utils/logger.js";
 const COOKIE_OPTS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
+  // "strict" when the dashboard and API share a site (nssec.gov.ng + api.nssec.gov.ng).
+  // If the API lives on another domain (e.g. *.onrender.com) set COOKIE_SAMESITE=none.
+  sameSite: ["strict", "lax", "none"].includes(process.env.COOKIE_SAMESITE) ? process.env.COOKIE_SAMESITE : "strict",
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
 };
@@ -35,19 +37,47 @@ const getClientInfo = (req) => ({
   userAgent: req.headers["user-agent"],
 });
 
-const generateMfaCode = () =>
-  Math.floor(100000 + Math.random() * 900000).toString();
+// Compared against when the email is unknown, so "no such user" takes as long
+// as "wrong password" and response timing can't be used to find staff emails.
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), 12);
 
+// 6-digit one-time code from a cryptographically secure source.
+const generateMfaCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+const MFA_CODE_TTL_MS = 5 * 60 * 1000;
+const MFA_RESEND_COOLDOWN_MS = 30 * 1000;
+
+/** Create, store (hashed) and email a fresh code. Returns true if the email went out. */
+async function issueMfaCode(user) {
+  const code = generateMfaCode();
+  await Users.setMfaCode(user._id, await bcrypt.hash(code, 10), new Date(Date.now() + MFA_CODE_TTL_MS));
+  try {
+    await sendMfaCodeEmail({ name: user.name, email: user.email, code });
+    logger.info(`[AUTH] Verification code emailed to ${user.email}`);
+    return true;
+  } catch (err) {
+    logger.error(`[AUTH] Could not email verification code to ${user.email}: ${err.message}`);
+    return false;
+  }
+}
+
+/** Only what the verification screen needs before the user is fully signed in. */
+const pendingUser = (u) => ({ _id: u._id, id: u._id, name: u.name, email: u.email });
+
+/**
+ * Step 1 of 2 — email + password. On success a 6-digit code is emailed and the
+ * client receives a short-lived `mfaSession`; no access/refresh token is issued
+ * until the code is verified in step 2.
+ */
 export const login = async (req, res) => {
   const { email, password } = req.body;
   const { ipAddress, userAgent } = getClientInfo(req);
 
-  logger.info(`[AUTH] Login attempt: ${email} from ${ipAddress}`);
-
   try {
-    const user = await User.findOne({ email }).select("+password +refreshTokens");
+    const record = await Users.getByEmailWithHash(email);
+    const user = record?.user;
     if (!user) {
-      logger.warn(`[AUTH] Login failed: user not found for email="${email}"`);
+      await bcrypt.compare(String(password || ""), DUMMY_HASH);
+      logger.warn(`[AUTH] Login failed: no account for "${email}"`);
       await createAuditLog({
         action: "FAILED_LOGIN", resource: "auth",
         details: { email }, ipAddress, userAgent,
@@ -56,10 +86,10 @@ export const login = async (req, res) => {
       return unauthorized(res, "Invalid credentials");
     }
 
-    logger.info(`[AUTH] User found: id=${user._id} role=${user.role} isActive=${user.isActive}`);
+    const isValid = await bcrypt.compare(String(password || ""), record.passwordHash);
 
-    if (!user.isActive) {
-      logger.warn(`[AUTH] Login blocked: account deactivated for ${email}`);
+    // Only reveal "deactivated" to someone who knows the password.
+    if (isValid && !user.isActive) {
       await createAuditLog({
         userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
         action: "FAILED_LOGIN", resource: "auth", ipAddress, userAgent,
@@ -68,9 +98,6 @@ export const login = async (req, res) => {
       return unauthorized(res, "Your account has been deactivated. Contact your administrator.");
     }
 
-    logger.info(`[AUTH] Comparing password for ${email}...`);
-    const isValid = await user.comparePassword(password);
-    logger.info(`[AUTH] Password comparison result for ${email}: ${isValid}`);
     if (!isValid) {
       await createAuditLog({
         userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
@@ -92,70 +119,40 @@ export const login = async (req, res) => {
       return unauthorized(res, "Invalid credentials");
     }
 
-    // MFA verification is currently disabled at the login step — email +
-    // password alone is sufficient. The MFA UI/endpoints (sendMfaCode,
-    // verifyMfa) are left intact below so this can be re-enabled by
-    // reinstating the `requiresMfa` branch that used to sit here.
-    const payload = { id: user._id, role: user.role };
-    const accessToken = generateAccessToken(payload);
-    const refreshToken = generateRefreshToken(payload);
+    const codeSent = await issueMfaCode(user);
+    const mfaSession = generateMfaSessionToken({ id: user._id });
+    logger.info(`[AUTH] Password OK for ${user.email} — awaiting email code`);
 
-    user.refreshTokens = [
-      ...(user.refreshTokens || []).slice(-4),
-      { token: refreshToken, device: userAgent?.substring(0, 100) },
-    ];
-    user.lastLogin = new Date();
-    user.loginCount = (user.loginCount || 0) + 1;
-    await user.save({ validateBeforeSave: false });
-
-    res.cookie("refreshToken", refreshToken, COOKIE_OPTS_LONG);
-
-    createAuditLog({
-      userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
-      action: "LOGIN", resource: "auth", ipAddress, userAgent,
-    }).catch(() => {});
-
-    logger.info(`[AUTH] Login successful for ${email}`);
-    return success(res, "Welcome back!", {
-      requiresMfa: false,
-      accessToken,
-      user: user.toJSON(),
-      requiresPasswordChange: user.requiresPasswordChange || false,
-    });
+    return success(
+      res,
+      codeSent
+        ? `We sent a 6-digit code to ${user.email}.`
+        : "We couldn't send your code just now. Please use \"Resend Code\".",
+      { requiresMfa: true, mfaSession, codeSent, user: pendingUser(user) }
+    );
   } catch (err) {
     logger.error("Login error:", err);
     return error(res);
   }
 };
 
+/** Resend the email code for a pending login (throttled). */
 export const sendMfaCode = async (req, res) => {
   const { mfaSession } = req.body;
   if (!mfaSession) return badRequest(res, "MFA session required");
 
   try {
     const decoded = verifyMfaSessionToken(mfaSession);
-    const user = await User.findById(decoded.id);
+    const user = await Users.getById(decoded.id);
     if (!user || !user.isActive) return unauthorized(res, "Invalid session");
 
-    const code = generateMfaCode();
-    logger.info(`[AUTH] MFA code generated for user ${user.email}`);
-    // TODO: remove this console fallback once Resend sender domain is verified
-    logger.info(`[AUTH DEV] MFA code for ${user.email}: ${code}`);
-    const hashed = await bcrypt.hash(code, 10);
-
-    user.mfaCode = hashed;
-    user.mfaCodeExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
-    await user.save({ validateBeforeSave: false });
-
-    logger.info(`[AUTH] Sending MFA code email to ${user.email}...`);
-    try {
-      await sendMfaCodeEmail({ name: user.name, email: user.email, code });
-      logger.info(`[AUTH] MFA code email sent to ${user.email}`);
-    } catch (emailErr) {
-      // Resend not verified yet — don't block login, code is already logged above.
-      logger.warn(`[AUTH] MFA code email failed, falling back to console: ${emailErr.message}`);
+    const current = await Users.getMfaCode(user._id);
+    if (current?.sentAt && Date.now() - new Date(current.sentAt).getTime() < MFA_RESEND_COOLDOWN_MS) {
+      return error(res, "Please wait a few seconds before requesting another code.", 429);
     }
 
+    const sent = await issueMfaCode(user);
+    if (!sent) return error(res, "We couldn't send the code. Please try again in a moment.", 503);
     return success(res, "Verification code sent to your email");
   } catch (err) {
     if (err.name === "TokenExpiredError") return unauthorized(res, "Session expired. Please log in again.");
@@ -165,6 +162,7 @@ export const sendMfaCode = async (req, res) => {
   }
 };
 
+/** Step 2 of 2 — verify the emailed code, then issue the session. */
 export const verifyMfa = async (req, res) => {
   const { mfaSession, code, remember = false } = req.body;
   const { ipAddress, userAgent } = getClientInfo(req);
@@ -173,44 +171,45 @@ export const verifyMfa = async (req, res) => {
 
   try {
     const decoded = verifyMfaSessionToken(mfaSession);
-    logger.info(`[AUTH] MFA verify: decoded session for userId=${decoded.id}`);
-    const user = await User.findById(decoded.id).select("+mfaCode +mfaCodeExpires +refreshTokens");
+    const user = await Users.getById(decoded.id);
     if (!user || !user.isActive) return unauthorized(res, "Invalid session");
 
-    if (!user.mfaCode || !user.mfaCodeExpires) {
-      logger.warn(`[AUTH] MFA verify failed: no code on record for userId=${decoded.id}`);
-      return badRequest(res, "No code sent. Please request a new code.");
+    const mfa = await Users.getMfaCode(user._id);
+    if (!mfa?.code || !mfa?.expires) {
+      return badRequest(res, "No active code. Please request a new code.");
     }
-    if (new Date() > user.mfaCodeExpires) {
-      logger.warn(`[AUTH] MFA verify failed: code expired for userId=${decoded.id}`);
+    if (new Date() > new Date(mfa.expires)) {
+      await Users.clearMfaCode(user._id);
       return badRequest(res, "Code has expired. Please request a new one.");
     }
 
-    const isValid = await bcrypt.compare(code, user.mfaCode);
-    logger.info(`[AUTH] MFA code comparison for ${user.email}: ${isValid}`);
+    const isValid = /^\d{6}$/.test(String(code)) && (await bcrypt.compare(String(code), mfa.code));
     if (!isValid) {
-      return unauthorized(res, "Incorrect code. Please try again.");
+      const left = await Users.recordFailedMfaAttempt(user._id);
+      await createAuditLog({
+        userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
+        action: "FAILED_LOGIN", resource: "auth", ipAddress, userAgent,
+        status: "failure", errorMessage: "Wrong verification code",
+      });
+      return unauthorized(
+        res,
+        left > 0
+          ? `Incorrect code. ${left} attempt${left === 1 ? "" : "s"} left.`
+          : "Too many incorrect attempts. Please request a new code."
+      );
     }
 
-    // Clear MFA code
-    user.mfaCode = undefined;
-    user.mfaCodeExpires = undefined;
-    user.lastLogin = new Date();
-    user.loginCount += 1;
+    // One-time: burn the code so it can't be replayed.
+    await Users.clearMfaCode(user._id);
 
     const payload = { id: user._id, role: user.role };
     const accessToken = generateAccessToken(payload);
     const refreshToken = generateRefreshToken(payload);
-    logger.info(`[AUTH] Tokens generated for ${user.email} (role=${user.role})`);
 
-    user.refreshTokens = [
-      ...(user.refreshTokens || []).slice(-4),
-      { token: refreshToken, device: userAgent?.substring(0, 100) },
-    ];
-    await user.save({ validateBeforeSave: false });
+    await Users.addRefreshToken(user._id, refreshToken, userAgent);
+    const loggedIn = await Users.recordLogin(user._id);
 
-    const cookieOpts = remember ? COOKIE_OPTS_LONG : COOKIE_OPTS;
-    res.cookie("refreshToken", refreshToken, cookieOpts);
+    res.cookie("refreshToken", refreshToken, remember ? COOKIE_OPTS_LONG : COOKIE_OPTS);
 
     await createAuditLog({
       userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
@@ -232,9 +231,10 @@ export const verifyMfa = async (req, res) => {
       });
     }
 
+    logger.info(`[AUTH] Login complete for ${user.email}`);
     return success(res, "Login successful", {
       accessToken,
-      user: user.toJSON(),
+      user: loggedIn,
       requiresPasswordChange: user.requiresPasswordChange || false,
     });
   } catch (err) {
@@ -251,18 +251,18 @@ export const refresh = async (req, res) => {
 
   try {
     const decoded = verifyRefreshToken(token);
-    const user = await User.findById(decoded.id).select("+refreshTokens");
-    if (!user) return unauthorized(res, "User not found");
+    const user = await Users.getById(decoded.id);
+    if (!user || !user.isActive) return unauthorized(res, "User not found");
 
-    const stored = user.refreshTokens?.find((t) => t.token === token);
+    const stored = await Users.findRefreshToken(user._id, token);
     if (!stored) return unauthorized(res, "Invalid refresh token");
 
     const newAccess = generateAccessToken({ id: user._id, role: user.role });
     const newRefresh = generateRefreshToken({ id: user._id, role: user.role });
 
-    user.refreshTokens = user.refreshTokens.filter((t) => t.token !== token);
-    user.refreshTokens.push({ token: newRefresh, device: stored.device });
-    await user.save({ validateBeforeSave: false });
+    // Atomic swap: if two tabs refresh at once, only one wins.
+    const rotated = await Users.rotateRefreshToken(user._id, token, newRefresh, stored.device);
+    if (!rotated) return unauthorized(res, "Invalid refresh token");
 
     res.cookie("refreshToken", newRefresh, COOKIE_OPTS);
     return success(res, "Token refreshed", { accessToken: newAccess });
@@ -277,16 +277,12 @@ export const logout = async (req, res) => {
 
   try {
     if (token && req.user) {
-      const user = await User.findById(req.user._id).select("+refreshTokens");
-      if (user) {
-        user.refreshTokens = (user.refreshTokens || []).filter((t) => t.token !== token);
-        await user.save({ validateBeforeSave: false });
-      }
+      await Users.removeRefreshToken(req.user._id, token);
     }
 
     res.clearCookie("refreshToken", {
-      httpOnly: true, secure: process.env.NODE_ENV === "production",
-      sameSite: "strict", path: "/",
+      httpOnly: true, secure: COOKIE_OPTS.secure,
+      sameSite: COOKIE_OPTS.sameSite, path: "/",
     });
 
     if (req.user) {
@@ -308,13 +304,16 @@ export const forgotPassword = async (req, res) => {
   const { ipAddress, userAgent } = getClientInfo(req);
 
   try {
-    const user = await User.findOne({ email });
-    if (!user) return success(res, "If that email exists, a reset link has been sent.");
+    const user = await Users.getByEmail(email);
+    if (!user || !user.isActive) return success(res, "If that email exists, a reset link has been sent.");
 
     const token = generatePasswordResetToken({ id: user._id });
     const resetUrl = `${process.env.DASHBOARD_URL}/staff-portal/reset-password?token=${token}`;
 
-    await sendPasswordResetEmail({ name: user.name, email: user.email, resetUrl });
+    // Send in the background: awaiting it would make known emails respond
+    // noticeably slower than unknown ones (account enumeration by timing).
+    sendPasswordResetEmail({ name: user.name, email: user.email, resetUrl })
+      .catch((e) => logger.error(`Password reset email failed: ${e.message}`));
     await createAuditLog({
       userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
       action: "PASSWORD_RESET_REQUEST", resource: "auth", ipAddress, userAgent,
@@ -333,14 +332,20 @@ export const resetPassword = async (req, res) => {
 
   try {
     const decoded = verifyPasswordResetToken(token);
-    const user = await User.findById(decoded.id);
-    if (!user) return badRequest(res, "Invalid or expired reset token");
+    const existing = await Users.getById(decoded.id);
+    if (!existing) return badRequest(res, "Invalid or expired reset token");
+    // One use only: a link issued before the last password change is dead.
+    if (existing.passwordChangedAt && decoded.iat * 1000 < new Date(existing.passwordChangedAt).getTime() - 1000) {
+      return badRequest(res, "This reset link has already been used. Please request a new one.");
+    }
 
-    user.password = password;
-    user.requiresPasswordChange = false;
-    await user.save();
+    // A reset also signs out every existing session.
+    const user = await Users.setPassword(existing._id, password, { endSessions: true });
 
-    await sendPasswordChangedEmail({ name: user.name, email: user.email });
+    // The password is already changed; a failed confirmation email must not turn that into an error.
+    await sendPasswordChangedEmail({ name: user.name, email: user.email }).catch((e) =>
+      logger.error(`Password-changed email failed: ${e.message}`)
+    );
     await createAuditLog({
       userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
       action: "PASSWORD_CHANGED", resource: "auth", ipAddress, userAgent,
@@ -373,19 +378,19 @@ export const changePassword = async (req, res) => {
   const { ipAddress, userAgent } = getClientInfo(req);
 
   try {
-    const user = await User.findById(req.user._id).select("+password");
-
     // First-login forced change: skip current password check if requiresPasswordChange is true
-    if (!user.requiresPasswordChange) {
-      const isValid = await user.comparePassword(currentPassword);
+    if (!req.user.requiresPasswordChange) {
+      if (!currentPassword) return badRequest(res, "Current password required");
+      const isValid = await Users.verifyPassword(req.user._id, currentPassword);
       if (!isValid) return badRequest(res, "Current password is incorrect");
     }
 
-    user.password = newPassword;
-    user.requiresPasswordChange = false;
-    await user.save();
+    const user = await Users.setPassword(req.user._id, newPassword);
 
-    await sendPasswordChangedEmail({ name: user.name, email: user.email });
+    // The password is already changed; a failed confirmation email must not turn that into an error.
+    await sendPasswordChangedEmail({ name: user.name, email: user.email }).catch((e) =>
+      logger.error(`Password-changed email failed: ${e.message}`)
+    );
     await createAuditLog({
       userId: user._id, userName: user.name, userEmail: user.email, userRole: user.role,
       action: "PASSWORD_CHANGED", resource: "auth", ipAddress, userAgent,

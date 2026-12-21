@@ -1,56 +1,66 @@
 import Seo from "@/components/shared/Seo";
 import PressReleaseDetailPage from "@/components/landingpages/media/press-release/PressReleaseDetailPage";
-import { pressReleaseSchema } from "@/lib/seo/structuredData";
+import { pressReleaseSchema, breadcrumbSchema } from "@/lib/seo/structuredData";
 import { SITE_URL } from "@/lib/seo/config";
-import { getPressReleaseSlugs, getPressReleaseMeta, toStaticProps } from "@/lib/server/content";
+import { getPostSlugs, getPost, toStaticProps } from "@/lib/server/content";
 
-export default function PressReleaseDetailRoute({ slug, meta: pr }) {
+export default function PressReleaseDetailRoute({ slug, meta }) {
+  const post = meta?.post || null;
   const url = `${SITE_URL}/media/press-release/${slug}`;
 
-  if (!pr) return <><Seo title="Press Release" alternates={{ canonical: url }} /><PressReleaseDetailPage slug={slug} /></>;
+  if (!post) {
+    return (
+      <>
+        <Seo title="Press Release" alternates={{ canonical: url }} />
+        <PressReleaseDetailPage post={null} />
+      </>
+    );
+  }
 
-  const desc = pr.summary || pr.description || "";
-  const categoryNames = (pr.categories || []).map((c) => c.title);
-  const tagNames = (pr.tags || []).map((t) => t.title);
-  const publishedAt = pr.publishedAt || pr._createdAt;
-  const image = `${SITE_URL}/nssec.jpeg`;
+  const desc = post.seoDescription || post.summary || post.excerpt || "";
+  const categoryNames = post.categories.map((c) => c.title);
+  const tagNames = post.tags.map((t) => t.title);
+  const publishedAt = post.publishedAt || post.createdAt;
+  const image = post.ogImageUrl || post.imageUrl || `${SITE_URL}/nssec.jpeg`;
 
   return (
     <>
       <Seo
-        title={`${pr.title} | Press Release | NSSEC`}
+        title={post.seoTitle || `${post.title} | Press Release | NSSEC`}
         description={desc.slice(0, 160)}
-        keywords={["NSSEC", "Press Release", "Nigeria Education", ...categoryNames, ...tagNames, ...(pr.hashtags || [])]}
+        keywords={["NSSEC", "Press Release", "Nigeria Education", ...categoryNames, ...tagNames, ...(post.hashtags || [])]}
         alternates={{ canonical: url }}
         openGraph={{
-          title: pr.title,
+          title: post.title,
           description: desc.slice(0, 200),
           url,
           type: "article",
           publishedTime: publishedAt,
+          modifiedTime: post.updatedAt,
           section: categoryNames[0] || "Press Release",
           tags: tagNames,
-          images: [{ url: image, width: 1200, height: 630, alt: pr.title }],
+          images: [{ url: image, width: 1200, height: 630, alt: post.title }],
         }}
-        twitter={{ title: pr.title, description: desc.slice(0, 200), images: [image] }}
-        jsonLd={pressReleaseSchema({
-          title: pr.title,
-          description: desc,
-          publishedAt,
-          slug,
-          hashtags: pr.hashtags || [],
-        })}
+        twitter={{ title: post.title, description: desc.slice(0, 200), images: [image] }}
+        jsonLd={[
+          pressReleaseSchema({ title: post.title, description: desc, imageUrl: image, publishedAt, slug, hashtags: post.hashtags || [] }),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Press Releases", path: "/media/press-release" },
+            { name: post.title, path: `/media/press-release/${slug}` },
+          ]),
+        ]}
       />
-      <PressReleaseDetailPage slug={slug} />
+      <PressReleaseDetailPage post={post} related={meta.related || []} />
     </>
   );
 }
 
 export async function getStaticPaths() {
-  const slugs = await getPressReleaseSlugs();
+  const slugs = await getPostSlugs("press-release");
   return { paths: slugs.map((slug) => ({ params: { slug } })), fallback: "blocking" };
 }
 
 export async function getStaticProps({ params }) {
-  return toStaticProps(await getPressReleaseMeta(params.slug), { slug: params.slug });
+  return toStaticProps(await getPost("press-release", params.slug), { slug: params.slug });
 }

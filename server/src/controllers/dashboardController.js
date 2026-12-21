@@ -1,51 +1,53 @@
-import User from "../models/User.js";
-import Subscriber from "../models/Subscriber.js";
-import Contact from "../models/Contact.js";
-import Media from "../models/Media.js";
-import AuditLog from "../models/AuditLog.js";
+import { query } from "../config/db.js";
+import * as Users from "../repositories/userRepository.js";
+import * as Subscribers from "../repositories/subscriberRepository.js";
+import * as Contacts from "../repositories/contactRepository.js";
+import * as AuditLogs from "../repositories/auditRepository.js";
 import { success, error } from "../utils/response.js";
 import logger from "../utils/logger.js";
 
+/** Publication, M&E and content totals in one round-trip. */
+async function contentStats() {
+  const { rows } = await query(`
+    select
+      (select count(*) from publications)::int                                  as publications,
+      (select coalesce(sum(download_count), 0) from publications)::int          as publication_downloads,
+      (select count(*) from mande_submissions)::int                             as mande,
+      (select count(*) from mande_submissions where status = 'pending')::int    as mande_pending,
+      (select count(*) from posts where type = 'news' and status = 'published')::int          as news,
+      (select count(*) from posts where type = 'press-release' and status = 'published')::int as press`);
+  return rows[0];
+}
+
 export const getDashboardStats = async (req, res) => {
   try {
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-    const [
-      totalUsers, activeUsers,
-      totalSubscribers, newSubscribers, activeSubscribers,
-      totalContacts, newContacts, unrepliedContacts,
-      totalMedia,
-      recentActivity,
-    ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ isActive: true }),
-      Subscriber.countDocuments(),
-      Subscriber.countDocuments({ createdAt: { $gte: thirtyDaysAgo } }),
-      Subscriber.countDocuments({ status: "active" }),
-      Contact.countDocuments(),
-      Contact.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
-      Contact.countDocuments({ status: { $in: ["new", "read"] } }),
-      Media.countDocuments(),
-      AuditLog.find({ createdAt: { $gte: sevenDaysAgo } })
-        .populate("userId", "name avatar")
-        .sort({ createdAt: -1 })
-        .limit(15)
-        .lean(),
-    ]);
-
-    // Subscriber growth — last 7 days per day
-    const subscriberGrowth = await Subscriber.aggregate([
-      { $match: { createdAt: { $gte: sevenDaysAgo } } },
-      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, count: { $sum: 1 } } },
-      { $sort: { _id: 1 } },
+    const [totalUsers, activeUsers, subs, contacts, content, recentActivity, subscriberGrowth] = await Promise.all([
+      Users.count(),
+      Users.count({ isActive: true }),
+      Subscribers.stats(),
+      Contacts.stats(),
+      contentStats(),
+      AuditLogs.recent(15),
+      Subscribers.growthLast7Days(),
     ]);
 
     return success(res, "Dashboard stats retrieved", {
       users: { total: totalUsers, active: activeUsers },
-      subscribers: { total: totalSubscribers, active: activeSubscribers, newThisMonth: newSubscribers, growth: subscriberGrowth },
-      contacts: { total: totalContacts, newThisWeek: newContacts, unreplied: unrepliedContacts },
-      media: { total: totalMedia },
+      subscribers: {
+        total: subs.total,
+        active: subs.active,
+        newThisMonth: subs.last_30_days,
+        growth: subscriberGrowth,
+      },
+      contacts: {
+        total: contacts.total,
+        newThisWeek: contacts.new_this_week,
+        unread: contacts.new,
+        unreplied: contacts.new, // legacy key
+      },
+      publications: { total: content.publications, downloads: content.publication_downloads },
+      mande: { total: content.mande, pending: content.mande_pending },
+      posts: { news: content.news, press: content.press },
       recentActivity,
     });
   } catch (err) {

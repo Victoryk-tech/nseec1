@@ -195,15 +195,30 @@ export default function SettingsPage() {
     await fetchMe();
   };
 
+  // Only what actually changed is sent; empty optional fields simply clear.
+  const original = { name: user?.name || "", department: user?.department || "", phone: user?.phone || "" };
+  const changes = Object.fromEntries(
+    Object.entries(profileForm)
+      .map(([k, v]) => [k, v.trim()])
+      .filter(([k, v]) => v !== original[k])
+  );
+  const profileDirty = Object.keys(changes).length > 0;
+
   const handleProfileSave = async (e) => {
     e.preventDefault();
+    if (!profileDirty) return;
+    if ("name" in changes && changes.name.length < 2) {
+      toast.error("Your name must be at least 2 characters");
+      return;
+    }
     setSavingProfile(true);
     try {
-      await dashApi.patch(`/users/${user._id}`, profileForm);
+      await dashApi.patch("/users/me", changes);
       await fetchMe();
       toast.success("Profile updated");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to update profile");
+      const first = err.response?.data?.errors?.[0]?.msg;
+      toast.error(first || err.response?.data?.message || "Failed to update profile");
     }
     setSavingProfile(false);
   };
@@ -215,8 +230,16 @@ export default function SettingsPage() {
       setPassError("Passwords do not match");
       return;
     }
+    if (!passForm.currentPassword) {
+      setPassError("Enter your current password");
+      return;
+    }
     if (passForm.newPassword.length < 8) {
       setPassError("Password must be at least 8 characters");
+      return;
+    }
+    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(passForm.newPassword)) {
+      setPassError("Use at least one uppercase letter, one lowercase letter and a number");
       return;
     }
     setSavingPass(true);
@@ -345,10 +368,13 @@ export default function SettingsPage() {
               <span className="text-xs text-gray-400 capitalize">
                 Role: <strong className="text-gray-600">{user?.role}</strong>
               </span>
+              {profileDirty && !savingProfile && (
+                <span className="ml-auto text-xs text-amber-600">Unsaved changes</span>
+              )}
               <button
                 type="submit"
-                disabled={savingProfile}
-                className="ml-auto flex items-center gap-2 px-4 py-2.5 text-sm text-white bg-[#082c2c] hover:bg-[#0e4a4a] rounded-xl font-semibold disabled:opacity-60 transition-colors"
+                disabled={savingProfile || !profileDirty}
+                className={`${profileDirty && !savingProfile ? "" : "ml-auto "}flex items-center gap-2 px-4 py-2.5 text-sm text-white bg-[#082c2c] hover:bg-[#0e4a4a] rounded-xl font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors`}
               >
                 {savingProfile ? (
                   <>

@@ -1,7 +1,7 @@
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Bookmark, Share2, TrendingUp, Eye } from "lucide-react";
-import { usePressReleaseStore } from "@/store/pressReleaseStore";
+import { useTrackedViews } from "@/lib/api/content";
 import {
   ReadingProgress,
   BackToTop,
@@ -12,45 +12,24 @@ import {
   HashtagList,
   SourceCard,
   RelatedPressReleases,
-  DetailSkeleton,
   formatViews,
   computeRelated,
 } from "./ui";
 
-export default function PressReleaseDetailPage({ slug }) {
-  const { fetchPost, post, related, isDetailLoading, clearPost } = usePressReleaseStore();
-  const [views, setViews] = useState(0);
+/** Press release detail. `post` and `related` come from getStaticProps (server-rendered). */
+export default function PressReleaseDetailPage({ post, related = [] }) {
+  const views = useTrackedViews(post);
   const [bookmarked, setBookmarked] = useState(false);
 
-  useEffect(() => {
-    fetchPost(slug);
-    return () => clearPost();
-  }, [slug]);
+  // Preview image captured from the source article when the release was saved.
+  const ogImage = post?.urlMetadata?.image || post?.imageUrl || null;
 
-  // Fetch + increment view count
-  useEffect(() => {
-    if (!slug) return;
-    fetch(`/api/views/${slug}?type=mediaPost`, { method: "POST" })
-      .then((r) => r.json())
-      .then((d) => {
-        const v = d?.results?.[0]?.document?.views;
-        if (v !== undefined) setViews(v);
-      })
-      .catch(() => {});
-  }, [slug]);
-
-  // Sync views from fetched post
-  useEffect(() => {
-    if (post?.views) setViews(post.views);
-  }, [post?.views]);
-
-  // OG image comes from Sanity urlMetadata — no runtime fetch needed
-  const ogImage = post?.urlMetadata?.image || null;
-
-  const computedRelated = useMemo(() => computeRelated(post, related), [post, related]);
-  const pageUrl = `/media/press-release/${slug}`;
-
-  if (isDetailLoading) return <DetailSkeleton />;
+  // Prefer releases sharing categories/tags/hashtags; otherwise the latest ones.
+  const computedRelated = useMemo(() => {
+    const scored = computeRelated(post, related);
+    return scored.length ? scored : related.slice(0, 4);
+  }, [post, related]);
+  const pageUrl = `/media/press-release/${post?.slug}`;
 
   if (!post) {
     return (

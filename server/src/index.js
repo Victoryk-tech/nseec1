@@ -1,12 +1,16 @@
 import "dotenv/config";
 import app from "./app.js";
-import connectDB from "./config/db.js";
+import connectDB, { closeDB } from "./config/db.js";
 import logger from "./utils/logger.js";
+import { verifyMailer } from "./config/mailer.js";
+import { startInboxDeliveryLoop } from "./emails/services/adminInbox.js";
 
 const PORT = process.env.PORT || 5000;
 
 const start = async () => {
   await connectDB();
+  verifyMailer(); // logs whether login codes / notifications can be emailed
+  startInboxDeliveryLoop(); // contact + M&E emails to the NSSEC inbox, with retries
   const server = app.listen(PORT, () => {
     logger.info(`NSSEC Dashboard Server running on port ${PORT} [${process.env.NODE_ENV || "development"}]`);
   });
@@ -25,8 +29,9 @@ const start = async () => {
 
   const shutdown = (signal) => {
     logger.info(`${signal} received — shutting down gracefully`);
-    server.close(() => {
+    server.close(async () => {
       logger.info("HTTP server closed");
+      await closeDB().catch(() => {});
       process.exit(0);
     });
     setTimeout(() => {

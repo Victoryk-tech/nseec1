@@ -11,7 +11,7 @@ export default function OfficialReleaseBox({ post }) {
           <FileText className="w-3.5 h-3.5" />
           Official Press Release
         </span>
-        <span className="text-white/60 text-xs">{formatDate(post.publishedAt || post._createdAt)}</span>
+        <span className="text-white/60 text-xs">{formatDate(post.publishedAt || post.createdAt)}</span>
       </div>
 
       <div className="p-6 md:p-8 bg-white">

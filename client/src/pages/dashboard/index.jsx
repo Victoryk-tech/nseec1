@@ -3,7 +3,7 @@ import { getDashboardLayout } from "@/components/dashboard/layout/DashboardShell
 import DashboardHome from "@/components/dashboard/home/DashboardHome";
 
 const metadata = {
-  title: "Dashboard — NSSEC",
+  title: "Dashboard | NSSEC",
   robots: { index: false, follow: false },
 };
 

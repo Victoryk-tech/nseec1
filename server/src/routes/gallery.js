@@ -12,7 +12,7 @@ import {
 } from "../controllers/galleryController.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { uploadFields, handleUploadError } from "../middleware/upload.js";
-import { uploadLimiter } from "../middleware/rateLimiter.js";
+import { uploadLimiter, counterLimiter } from "../middleware/rateLimiter.js";
 import { auditMiddleware } from "../middleware/audit.js";
 
 const router = Router();
@@ -29,7 +29,7 @@ router.get("/slugs", getAlbumSlugs);
 router.get("/stats", authenticate, authorize("admin"), getGalleryStats);
 router.get("/", getAlbums);
 router.get("/:slug", getAlbum);
-router.post("/:slug/view", trackView);
+router.post("/:slug/view", counterLimiter, trackView);
 
 // Admin
 router.post(

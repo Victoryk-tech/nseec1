@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Search, Download, Trash2, RefreshCw, Mail, X } from "lucide-react";
+import { Plus, Search, Download, Trash2, RefreshCw, Mail, X, UserMinus, UserCheck } from "lucide-react";
 import { useSubscriberStore } from "@/store/subscriberStore";
 import { useUIStore } from "@/store/uiStore";
+import { useAuthStore } from "@/store/authStore";
+import { useNotificationStore } from "@/store/notificationStore";
+import useSelection from "@/hooks/useSelection";
+import BulkActionBar from "@/components/dashboard/ui/BulkActionBar";
 import DashboardHeader from "@/components/dashboard/layout/DashboardHeader";
 import DataTable from "@/components/dashboard/ui/DataTable";
 import Badge from "@/components/dashboard/ui/Badge";
@@ -12,20 +16,51 @@ import { StatCardSkeleton } from "@/components/dashboard/ui/DashLoader";
 const STATUSES = ["", "active", "unsubscribed", "bounced", "pending"];
 
 export default function SubscribersPage() {
-  const { subscribers, stats, pagination, isLoading, isStatsLoading, filters, setFilters, fetchSubscribers, fetchStats, addSubscriber, deleteSubscriber, exportSubscribers } = useSubscriberStore();
+  const { subscribers, stats, pagination, isLoading, isStatsLoading, filters, setFilters, fetchSubscribers, fetchStats, addSubscriber, deleteSubscriber, exportSubscribers, bulkAction } = useSubscriberStore();
   const { openConfirm } = useUIStore();
+  const { user } = useAuthStore();
+  const markSeen = useNotificationStore((s) => s.markSeen);
+  const canManage = ["superAdmin", "admin"].includes(user?.role);
+  const selection = useSelection(`${filters.status}|${filters.search}|${filters.page}`);
+  const [busy, setBusy] = useState(null);
+  const searchTimer = useRef(null);
   const [showAdd, setShowAdd] = useState(false);
   const [addForm, setAddForm] = useState({ email: "", name: "" });
 
   useEffect(() => {
     fetchSubscribers();
     fetchStats();
+    markSeen("subscribers"); // clears the "new subscribers" sidebar badge
   }, []);
 
+  // Debounced: one request after typing pauses, not one per keystroke.
   const handleSearch = (val) => {
-    const f = { ...filters, search: val, page: 1 };
-    setFilters(f);
-    fetchSubscribers(f);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => {
+      const f = { ...useSubscriberStore.getState().filters, search: val.trim(), page: 1 };
+      setFilters(f);
+      fetchSubscribers(f);
+    }, 300);
+  };
+
+  const runBulk = async (action) => {
+    setBusy(action);
+    const ok = await bulkAction(action, selection.selected);
+    setBusy(null);
+    if (ok) selection.clear();
+  };
+  const confirmBulk = (action) => {
+    const n = selection.selected.length;
+    const del = action === "delete";
+    openConfirm({
+      title: del ? `Delete ${n} subscriber${n === 1 ? "" : "s"}` : `Unsubscribe ${n} subscriber${n === 1 ? "" : "s"}`,
+      message: del
+        ? "They will be permanently removed from the mailing list. This cannot be undone."
+        : "They will stop receiving NSSEC emails. You can re-activate them later.",
+      danger: del,
+      confirmLabel: del ? `Delete ${n}` : "Unsubscribe",
+      onConfirm: () => runBulk(action),
+    });
   };
 
   const handleStatusFilter = (status) => {
@@ -57,7 +92,16 @@ export default function SubscribersPage() {
   };
 
   const columns = [
-    { header: "Name", accessor: "name", render: (r) => <span className="font-medium text-gray-800">{r.name || <span className="text-gray-400 italic">Not provided</span>}</span> },
+    {
+      header: "Name", accessor: "name", render: (r) => (
+        <span className="inline-flex items-center gap-2 font-medium text-gray-800">
+          {r.name || <span className="text-gray-400 italic">Not provided</span>}
+          {Date.now() - new Date(r.createdAt).getTime() < 86400000 && (
+            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide rounded-md bg-teal-100 text-teal-700">New</span>
+          )}
+        </span>
+      ),
+    },
     { header: "Email", accessor: "email", render: (r) => <span className="text-gray-700 text-xs">{r.email}</span> },
     { header: "Status", render: (r) => <Badge label={r.status} dot /> },
     { header: "Source", render: (r) => <span className="text-xs text-gray-500 capitalize">{r.source || "website"}</span> },
@@ -132,9 +176,26 @@ export default function SubscribersPage() {
             isLoading={isLoading}
             pagination={pagination}
             onPageChange={handlePageChange}
-            emptyText="No subscribers found"
+            emptyText={filters.search || filters.status ? "No subscribers match" : "No subscribers yet"}
+            emptyArt={filters.search ? "search" : "people"}
+            emptyHint={filters.search || filters.status ? "Try another search or filter." : "People who join the newsletter from the website will appear here."}
+            selectable={canManage}
+            selectedIds={selection.selected}
+            onSelectionChange={selection.setSelected}
           />
         </div>
+
+        <BulkActionBar
+          count={selection.selected.length}
+          noun="subscriber"
+          busy={busy}
+          onClear={selection.clear}
+          actions={[
+            { key: "unsubscribe", label: "Unsubscribe", icon: UserMinus, onClick: () => confirmBulk("unsubscribe") },
+            { key: "activate", label: "Re-activate", icon: UserCheck, onClick: () => runBulk("activate") },
+            { key: "delete", label: "Delete", icon: Trash2, variant: "danger", onClick: () => confirmBulk("delete") },
+          ]}
+        />
 
         {/* Add subscriber panel */}
         {showAdd && (

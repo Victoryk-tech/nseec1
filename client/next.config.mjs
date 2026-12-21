@@ -1,13 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Optional: build into another folder (e.g. while `next dev` holds .next).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   images: {
-    // Kept unoptimized: press releases render og:images from arbitrary external
-    // news sites, which the optimizer would reject unless every host is listed.
-    unoptimized: true,
+    // Custom loader: Cloudinary images are resized + converted to AVIF/WebP on
+    // Cloudinary's CDN; everything else (local files, external og:images from
+    // news sites) is served as-is, so no host allow-list is needed.
+    loader: "custom",
+    loaderFile: "./src/lib/imageLoader.js",
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [32, 64, 96, 128, 256, 384],
     remotePatterns: [
-      { protocol: "https", hostname: "cdn.sanity.io" },
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "images.unsplash.com" },
     ],
@@ -21,7 +26,16 @@ const nextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+      { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "X-DNS-Prefetch-Control", value: "on" },
+      {
+        // Structural CSP: blocks plugins, <base> hijacking, clickjacking by other
+        // sites and forms posting off-site — without breaking analytics/embeds.
+        key: "Content-Security-Policy",
+        value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests",
+      },
     ];
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     return [
@@ -40,6 +54,8 @@ const nextConfig = {
     // The Education Data section was consolidated under /education-data/*.
     // These preserve any bookmarked/indexed links to the old flat routes.
     return [
+      // /media has no page of its own; the article breadcrumb links to it.
+      { source: "/media", destination: "/media/nssec-news", permanent: false },
       { source: "/statistics", destination: "/education-data/statistics", permanent: true },
       { source: "/statistics/:path*", destination: "/education-data/statistics/:path*", permanent: true },
       { source: "/demographics", destination: "/education-data/demographics", permanent: true },

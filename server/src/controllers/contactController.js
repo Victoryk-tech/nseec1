@@ -1,15 +1,16 @@
-import Contact from "../models/Contact.js";
-import { success, created, error, notFound, badRequest } from "../utils/response.js";
+import * as Contacts from "../repositories/contactRepository.js";
+import { success, created, error, notFound, badRequest, forbidden } from "../utils/response.js";
+import { parseBulk } from "../utils/bulk.js";
 import { paginate, paginatedResponse } from "../utils/pagination.js";
-import { sendContactConfirmationEmail, sendContactReplyEmail } from "../emails/services/contactEmail.js";
-import { sendNewContactNotification } from "../emails/services/notificationEmail.js";
+import { sendContactConfirmationEmail } from "../emails/services/contactEmail.js";
+import { deliverContactToInbox } from "../emails/services/adminInbox.js";
 import { notifyRoles } from "../utils/notificationHelper.js";
 import logger from "../utils/logger.js";
 
 export const submitContact = async (req, res) => {
   const { name, email, subject, message } = req.body;
   try {
-    const contact = await Contact.create({
+    const contact = await Contacts.create({
       name,
       email,
       subject,
@@ -23,13 +24,8 @@ export const submitContact = async (req, res) => {
       logger.error("Contact confirmation email failed:", err.message)
     );
 
-    // Notification to admin
-    const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_REPLY_TO;
-    if (adminEmail) {
-      sendNewContactNotification({ to: adminEmail, contact }).catch((err) =>
-        logger.error("Contact admin notification failed:", err.message)
-      );
-    }
+    // Full message to the NSSEC inbox (tracked + retried until delivered).
+    deliverContactToInbox(contact._id);
 
     // Dashboard notification for all admins
     notifyRoles(["superAdmin", "admin"], {
@@ -57,23 +53,10 @@ export const submitContact = async (req, res) => {
 export const getContacts = async (req, res) => {
   try {
     const { page, limit, skip } = paginate(req.query);
-    const filter = {};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.priority) filter.priority = req.query.priority;
-    if (req.query.search) {
-      const re = new RegExp(req.query.search, "i");
-      filter.$or = [{ name: re }, { email: re }, { subject: re }];
-    }
-
-    const [data, total] = await Promise.all([
-      Contact.find(filter)
-        .populate("assignedTo", "name email")
-        .populate("replies.sentBy", "name")
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit),
-      Contact.countDocuments(filter),
-    ]);
+    const { data, total } = await Contacts.list(
+      { status: req.query.status, priority: req.query.priority, search: req.query.search },
+      { limit, skip }
+    );
 
     return success(res, "Contacts retrieved", paginatedResponse(data, total, page, limit));
   } catch (err) {
@@ -84,13 +67,7 @@ export const getContacts = async (req, res) => {
 
 export const getContact = async (req, res) => {
   try {
-    const contact = await Contact.findByIdAndUpdate(
-      req.params.id,
-      { $set: { status: "read" } },
-      { new: true }
-    )
-      .populate("assignedTo", "name email")
-      .populate("replies.sentBy", "name");
+    const contact = await Contacts.getAndMarkRead(req.params.id);
 
     if (!contact) return notFound(res, "Contact not found");
     return success(res, "Contact retrieved", { contact });
@@ -101,7 +78,7 @@ export const getContact = async (req, res) => {
 
 export const updateContact = async (req, res) => {
   try {
-    const contact = await Contact.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const contact = await Contacts.update(req.params.id, req.body);
     if (!contact) return notFound(res, "Contact not found");
     return success(res, "Contact updated", { contact });
   } catch (err) {
@@ -109,34 +86,10 @@ export const updateContact = async (req, res) => {
   }
 };
 
-export const replyToContact = async (req, res) => {
-  const { message } = req.body;
-  try {
-    const contact = await Contact.findById(req.params.id);
-    if (!contact) return notFound(res, "Contact not found");
-
-    contact.replies.push({ message, sentBy: req.user._id });
-    contact.status = "replied";
-    await contact.save();
-
-    await sendContactReplyEmail({
-      name: contact.name,
-      email: contact.email,
-      subject: contact.subject,
-      replyMessage: message,
-    }).catch(() => {});
-
-    return success(res, "Reply sent successfully", { contact });
-  } catch (err) {
-    logger.error("Reply contact error:", err);
-    return error(res);
-  }
-};
-
 export const deleteContact = async (req, res) => {
   try {
-    const contact = await Contact.findByIdAndDelete(req.params.id);
-    if (!contact) return notFound(res, "Contact not found");
+    const deleted = await Contacts.remove(req.params.id);
+    if (!deleted) return notFound(res, "Contact not found");
     return success(res, "Contact deleted");
   } catch (err) {
     return error(res);
@@ -145,15 +98,28 @@ export const deleteContact = async (req, res) => {
 
 export const getContactStats = async (req, res) => {
   try {
-    const [total, newCount, read, replied, archived] = await Promise.all([
-      Contact.countDocuments(),
-      Contact.countDocuments({ status: "new" }),
-      Contact.countDocuments({ status: "read" }),
-      Contact.countDocuments({ status: "replied" }),
-      Contact.countDocuments({ status: "archived" }),
-    ]);
-    return success(res, "Contact stats", { total, new: newCount, read, replied, archived });
+    const s = await Contacts.stats();
+    return success(res, "Contact stats", {
+      total: s.total, new: s.new, read: s.read, replied: s.replied, archived: s.archived,
+    });
   } catch (err) {
+    return error(res);
+  }
+};
+
+/** POST /contacts/bulk { action: "delete" | "read" | "new" | "archived", ids } */
+export const bulkContacts = async (req, res) => {
+  const { action, ids, error: invalid } = parseBulk(req.body, ["delete", "read", "new", "archived"]);
+  if (invalid) return badRequest(res, invalid);
+  if (action === "delete" && !["superAdmin", "admin"].includes(req.user.role)) {
+    return forbidden(res, "Only admins can delete messages");
+  }
+  try {
+    const count = await Contacts.bulk(action, ids);
+    const verb = action === "delete" ? "deleted" : action === "archived" ? "archived" : `marked as ${action}`;
+    return success(res, `${count} message${count === 1 ? "" : "s"} ${verb}`, { count });
+  } catch (err) {
+    logger.error("Bulk contacts error:", err);
     return error(res);
   }
 };

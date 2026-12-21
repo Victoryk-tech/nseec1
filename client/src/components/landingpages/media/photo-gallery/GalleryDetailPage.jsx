@@ -152,7 +152,7 @@ export default function GalleryDetailPage({ slug }) {
                   alt={media.altText || media.caption || `Photo ${i + 1}`}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  unoptimized
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 />
               ) : (
                 <div className="w-full h-full bg-gray-900 flex items-center justify-center">
@@ -208,7 +208,7 @@ export default function GalleryDetailPage({ slug }) {
                     width={1200}
                     height={800}
                     className="max-h-[70vh] w-auto object-contain rounded-lg"
-                    unoptimized
+                    sizes="100vw"
                   />
                 ) : (
                   <video
@@ -243,7 +243,7 @@ export default function GalleryDetailPage({ slug }) {
                   }`}
                 >
                   {media.type === "image" ? (
-                    <Image src={media.src || "/nssec.jpeg"} alt="" fill className="object-cover" unoptimized />
+                    <Image src={media.src || "/nssec.jpeg"} alt="" fill className="object-cover" sizes="96px" />
                   ) : (
                     <div className="w-full h-full bg-gray-800 flex items-center justify-center">
                       <Video className="w-5 h-5 text-white/60" />

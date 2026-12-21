@@ -1,6 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
-import Publication from "../models/Publication.js";
+import * as Publications from "../repositories/publicationRepository.js";
 import { uploadFileToCloudinary, deleteFromCloudinary } from "../config/cloudinary.js";
 import { sendPublicationNotifications } from "../emails/services/publicationEmail.js";
 import { success, created, error, notFound, badRequest } from "../utils/response.js";
@@ -9,6 +9,7 @@ import { compressPublicationFile } from "../utils/compressFile.js";
 import { verifyFileSignature } from "../utils/fileSignature.js";
 import { assertSafeZipContainer } from "../utils/zipSafety.js";
 import logger from "../utils/logger.js";
+import { notifyRoles } from "../utils/notificationHelper.js";
 
 const MAX_PUB_BYTES = 50 * 1024 * 1024;  // 50 MB — enforced on the FINAL, post-compression file
 const MAX_COVER_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -58,18 +59,10 @@ async function validateUploadedFile(pubFile) {
 export const getPublications = async (req, res) => {
   try {
     const { page, limit, skip } = paginate(req.query);
-    const filter = {};
-    if (req.query.category) filter.category = req.query.category;
-    if (req.query.featured === "true") filter.featured = true;
-    if (req.query.search) {
-      const re = new RegExp(req.query.search, "i");
-      filter.$or = [{ title: re }, { description: re }, { author: re }];
-    }
-
-    const [data, total] = await Promise.all([
-      Publication.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-      Publication.countDocuments(filter),
-    ]);
+    const { data, total } = await Publications.list(
+      { category: req.query.category, featured: req.query.featured === "true", search: req.query.search },
+      { limit, skip }
+    );
 
     return success(res, "Publications retrieved", paginatedResponse(data, total, page, limit));
   } catch (err) {
@@ -80,8 +73,7 @@ export const getPublications = async (req, res) => {
 
 export const getPublicationSlugs = async (_req, res) => {
   try {
-    const slugs = await Publication.find({}).select("slug").lean();
-    return success(res, "Slugs retrieved", { slugs: slugs.map((p) => p.slug) });
+    return success(res, "Slugs retrieved", { slugs: await Publications.slugs() });
   } catch (err) {
     return error(res);
   }
@@ -89,7 +81,7 @@ export const getPublicationSlugs = async (_req, res) => {
 
 export const getPublication = async (req, res) => {
   try {
-    const pub = await Publication.findOne({ slug: req.params.slug }).lean();
+    const pub = await Publications.getBySlug(req.params.slug);
     if (!pub) return notFound(res, "Publication not found");
     return success(res, "Publication retrieved", { publication: pub });
   } catch (err) {
@@ -99,13 +91,9 @@ export const getPublication = async (req, res) => {
 
 export const trackView = async (req, res) => {
   try {
-    const pub = await Publication.findByIdAndUpdate(
-      req.params.id,
-      { $inc: { views: 1 } },
-      { new: true, select: "views" }
-    );
-    if (!pub) return notFound(res, "Publication not found");
-    return success(res, "View tracked", { views: pub.views });
+    const views = await Publications.incrementViews(req.params.id);
+    if (views === null) return notFound(res, "Publication not found");
+    return success(res, "View tracked", { views });
   } catch (err) {
     return error(res);
   }
@@ -113,13 +101,9 @@ export const trackView = async (req, res) => {
 
 export const trackDownload = async (req, res) => {
   try {
-    const pub = await Publication.findByIdAndUpdate(
-      req.params.id,
-      { $inc: { downloadCount: 1 } },
-      { new: true, select: "downloadCount" }
-    );
-    if (!pub) return notFound(res, "Publication not found");
-    return success(res, "Download tracked", { downloadCount: pub.downloadCount });
+    const downloadCount = await Publications.incrementDownloads(req.params.id);
+    if (downloadCount === null) return notFound(res, "Publication not found");
+    return success(res, "Download tracked", { downloadCount });
   } catch (err) {
     return error(res);
   }
@@ -186,11 +170,11 @@ export const createPublication = async (req, res) => {
         : Promise.resolve(null),
     ]);
 
-    const publication = await Publication.create({
+    const publication = await Publications.create({
       title,
       description,
       category,
-      author: author || undefined,
+      author: author?.trim() || undefined,
       yearOfPublication: yearOfPublication ? parseInt(yearOfPublication) : undefined,
       monthOfPublication: monthOfPublication ? parseInt(monthOfPublication) : undefined,
       pageCount: pageCount ? parseInt(pageCount) : undefined,
@@ -207,6 +191,15 @@ export const createPublication = async (req, res) => {
       coverImageCloudinaryId: coverResult?.public_id,
       uploadedBy: req.user._id,
     });
+
+    notifyRoles(["superAdmin", "admin"], {
+      type: "PUBLICATION_ADDED",
+      title: "New publication",
+      message: `${req.user.name} uploaded “${publication.title}”`,
+      link: "/dashboard/publications",
+      actorId: req.user._id, actorName: req.user.name, actorRole: req.user.role,
+      resource: "publication", resourceId: String(publication._id),
+    }, req.user._id).catch(() => {});
 
     sendPublicationNotifications(publication).catch((err) =>
       logger.error("Publication email notification failed:", err)
@@ -234,7 +227,7 @@ export const updatePublication = async (req, res) => {
   let compressedResult = null;
 
   try {
-    const pub = await Publication.findById(req.params.id);
+    const pub = await Publications.getById(req.params.id);
     if (!pub) return notFound(res, "Publication not found");
 
     if (coverFile && coverFile.size > MAX_COVER_BYTES) {
@@ -274,9 +267,10 @@ export const updatePublication = async (req, res) => {
     allowed.forEach((f) => {
       if (req.body[f] !== undefined) updates[f] = req.body[f];
     });
-    if (updates.yearOfPublication) updates.yearOfPublication = parseInt(updates.yearOfPublication) || undefined;
-    if (updates.monthOfPublication) updates.monthOfPublication = parseInt(updates.monthOfPublication) || undefined;
-    if (updates.pageCount) updates.pageCount = parseInt(updates.pageCount) || undefined;
+    // "" clears a numeric field; anything else is parsed (invalid → cleared).
+    for (const k of ["yearOfPublication", "monthOfPublication", "pageCount"]) {
+      if (updates[k] !== undefined) updates[k] = parseInt(updates[k]) || null;
+    }
     if (updates.featured !== undefined) updates.featured = updates.featured === "true" || updates.featured === true;
     if (updates.tags && !Array.isArray(updates.tags)) {
       updates.tags = updates.tags.split(",").map((t) => t.trim()).filter(Boolean);
@@ -312,7 +306,7 @@ export const updatePublication = async (req, res) => {
       updates.coverImageCloudinaryId = coverResult.public_id;
     }
 
-    const publication = await Publication.findByIdAndUpdate(req.params.id, updates, { new: true });
+    const publication = await Publications.update(pub._id, updates);
     return success(res, "Publication updated", { publication });
   } catch (err) {
     logger.error("Update publication error:", err);
@@ -328,7 +322,7 @@ export const updatePublication = async (req, res) => {
 
 export const deletePublication = async (req, res) => {
   try {
-    const pub = await Publication.findById(req.params.id);
+    const pub = await Publications.getById(req.params.id);
     if (!pub) return notFound(res, "Publication not found");
 
     await Promise.allSettled([
@@ -338,7 +332,7 @@ export const deletePublication = async (req, res) => {
         : Promise.resolve(),
     ]);
 
-    await pub.deleteOne();
+    await Publications.remove(pub._id);
     return success(res, "Publication deleted");
   } catch (err) {
     logger.error("Delete publication error:", err);
@@ -348,13 +342,7 @@ export const deletePublication = async (req, res) => {
 
 export const getPublicationStats = async (_req, res) => {
   try {
-    const [total, byCategory] = await Promise.all([
-      Publication.countDocuments(),
-      Publication.aggregate([
-        { $group: { _id: "$category", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-    ]);
+    const { total, byCategory } = await Publications.stats();
     return success(res, "Stats retrieved", { total, byCategory });
   } catch (err) {
     return error(res);

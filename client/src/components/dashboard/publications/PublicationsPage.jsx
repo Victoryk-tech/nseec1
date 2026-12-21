@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Upload, Search, Trash2, Edit2, X, FileText, BookOpen,
-  Download, Eye, Star, Filter, ChevronDown,
-} from "lucide-react";
+  Download, Eye, Star, Filter, ChevronDown } from "lucide-react";
 import { usePublicationAdminStore } from "@/store/publicationStore";
 import { useUIStore } from "@/store/uiStore";
 import DashboardHeader from "@/components/dashboard/layout/DashboardHeader";
 import StatsCard from "@/components/dashboard/ui/StatsCard";
 import { StatCardSkeleton, UploadProgress } from "@/components/dashboard/ui/DashLoader";
 import Badge from "@/components/dashboard/ui/Badge";
+import EmptyState from "@/components/dashboard/ui/EmptyState";
 
 const CATEGORIES = [
   { value: "", label: "All Categories" },
@@ -215,13 +215,11 @@ export default function PublicationsPage() {
                 ))}
               </div>
             ) : publications.length === 0 ? (
-              <div className="flex flex-col items-center py-16 text-center">
-                <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-4">
-                  <BookOpen size={24} className="text-gray-400" />
-                </div>
-                <p className="text-gray-500 text-sm">No publications yet</p>
-                <p className="text-xs text-gray-400 mt-1">Click "Upload Publication" to get started</p>
-              </div>
+              <EmptyState
+                art="documents"
+                title="No publications yet"
+                description="Upload reports, policies and guidelines — they become downloadable on the website."
+              />
             ) : (
               <table className="w-full text-sm">
                 <thead>

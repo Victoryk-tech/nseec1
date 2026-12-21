@@ -47,7 +47,7 @@ const AREAS = [
 
 export default function CoreFocusSection() {
   return (
-    <section className="py-24 sm:py-32 bg-gray-50">
+    <section className="py-24 sm:py-32 bg-gray-50 overflow-x-clip">
       <div className="max-w-[100rem] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-16">
         {/* Header */}
         <motion.div {...fade()} className="text-center mb-14">

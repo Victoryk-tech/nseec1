@@ -1,7 +1,7 @@
 import { body, param, query } from "express-validator";
 
 export const addSubscriberValidator = [
-  body("email").isEmail().normalizeEmail().withMessage("Valid email required"),
+  body("email").trim().toLowerCase().isEmail().withMessage("Valid email required"),
   body("name").optional().trim().isLength({ min: 2, max: 100 }),
   body("source").optional().trim().isLength({ max: 50 }),
 ];

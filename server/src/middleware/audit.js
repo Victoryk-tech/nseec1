@@ -1,4 +1,4 @@
-import AuditLog from "../models/AuditLog.js";
+import * as AuditLogs from "../repositories/auditRepository.js";
 import logger from "../utils/logger.js";
 
 export const createAuditLog = async ({
@@ -17,7 +17,7 @@ export const createAuditLog = async ({
   duration,
 }) => {
   try {
-    await AuditLog.create({
+    await AuditLogs.create({
       userId,
       userName,
       userEmail,

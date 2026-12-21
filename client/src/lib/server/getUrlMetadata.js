@@ -1,4 +1,6 @@
-const TIMEOUT_MS = 10_000;
+import { safeFetch } from "./safeFetch";
+
+const TIMEOUT_MS = 8_000;
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
@@ -104,15 +106,14 @@ export async function getUrlMetadata(url) {
   const googleFavicon = `https://www.google.com/s2/favicons?sz=32&domain=${domain}`;
 
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: {
         "User-Agent": UA,
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
         "Cache-Control": "no-cache",
       },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: "follow",
+      timeoutMs: TIMEOUT_MS,
     });
 
     if (!res.ok) {
@@ -131,7 +132,7 @@ export async function getUrlMetadata(url) {
     }
 
     const html = await res.text();
-    const baseUrl = parsedUrl.origin;
+    const baseUrl = new URL(res.url).origin;
 
     // Extract image: og:image → twitter:image → twitter:image:src → og:image:secure_url
     let image =

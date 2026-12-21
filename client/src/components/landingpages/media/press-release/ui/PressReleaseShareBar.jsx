@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { absoluteUrl } from "@/lib/seo/config";
 import { Twitter, Facebook, Linkedin, MessageSquare, Link2, Check, Share2 } from "lucide-react";
 
 const PLATFORMS = [
@@ -36,8 +37,13 @@ const PLATFORMS = [
 
 export default function PressReleaseShareBar({ pageUrl, title, hashtags }) {
   const [copied, setCopied] = useState(false);
-  const fullUrl =
-    typeof window !== "undefined" ? `${window.location.origin}${pageUrl}` : pageUrl;
+  // Canonical site URL: identical on server and client (no hydration mismatch),
+  // and shared links always point at the public domain.
+  const fullUrl = absoluteUrl(pageUrl);
+  // navigator.share only exists in the browser — detect it after mount so the
+  // first client render matches the server HTML.
+  const [canNativeShare, setCanNativeShare] = useState(false);
+  useEffect(() => setCanNativeShare(typeof navigator !== "undefined" && !!navigator.share), []);
 
   const copy = async () => {
     try {
@@ -72,7 +78,7 @@ export default function PressReleaseShareBar({ pageUrl, title, hashtags }) {
         {copied ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
         {copied ? "Copied!" : "Copy link"}
       </button>
-      {typeof navigator !== "undefined" && navigator.share && (
+      {canNativeShare && (
         <button
           onClick={() => navigator.share({ title, url: fullUrl }).catch(() => {})}
           className="flex items-center justify-center w-9 h-9 rounded-full border border-gray-200 text-gray-500 hover:border-[#24c2c2] hover:text-[#24c2c2] transition-all duration-150"

@@ -1,7 +1,8 @@
-import { emailLayout } from "../templates/layout.js";
-import { sendEmail } from "../../config/resend.js";
+import { emailLayout, esc } from "../templates/layout.js";
+import { sendEmail } from "../../config/mailer.js";
 
-export const sendWelcomeEmail = async ({ name, email, loginUrl, temporaryPassword }) => {
+export const sendWelcomeEmail = async ({ name: rawName, email, loginUrl, temporaryPassword: rawPw }) => {
+  const name = esc(rawName), temporaryPassword = esc(rawPw);
   const html = emailLayout({
     title: "Welcome to NSSEC Dashboard",
     preheader: "Your NSSEC staff account is ready.",

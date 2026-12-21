@@ -3,7 +3,7 @@ import { getDashboardLayout } from "@/components/dashboard/layout/DashboardShell
 import MandESubmissionsPage from "@/components/dashboard/mande/MandESubmissionsPage";
 
 const metadata = {
-  title: "M&E Submissions — NSSEC Dashboard",
+  title: "M&E Submissions | NSSEC Dashboard",
   robots: { index: false },
 };
 

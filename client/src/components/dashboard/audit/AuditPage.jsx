@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, RefreshCw, ScrollText, AlertCircle } from "lucide-react";
+import { Search, RefreshCw, ScrollText, AlertCircle, Trash2 } from "lucide-react";
 import { useAuditStore } from "@/store/auditStore";
+import { useUIStore } from "@/store/uiStore";
+import { useNotificationStore } from "@/store/notificationStore";
+import useSelection from "@/hooks/useSelection";
+import BulkActionBar from "@/components/dashboard/ui/BulkActionBar";
 import DashboardHeader from "@/components/dashboard/layout/DashboardHeader";
 import DataTable from "@/components/dashboard/ui/DataTable";
 import Badge from "@/components/dashboard/ui/Badge";
@@ -11,13 +15,43 @@ import { StatCardSkeleton } from "@/components/dashboard/ui/DashLoader";
 const ACTIONS = ["", "LOGIN", "LOGOUT", "FAILED_LOGIN", "CREATE", "UPDATE", "DELETE", "UPLOAD", "PASSWORD_CHANGED"];
 
 export default function AuditPage() {
-  const { logs, stats, pagination, isLoading, filters, setFilters, fetchLogs, fetchStats } = useAuditStore();
+  const { logs, stats, pagination, isLoading, filters, setFilters, fetchLogs, fetchStats, bulkDelete } = useAuditStore();
+  const { openConfirm } = useUIStore();
+  const markSeen = useNotificationStore((s) => s.markSeen);
+  const selection = useSelection(`${filters.action}|${filters.status}|${filters.search}|${filters.page}`);
+  const [busy, setBusy] = useState(null);
+  const searchTimer = useRef(null);
 
-  useEffect(() => { fetchLogs(); fetchStats(); }, []);
+  useEffect(() => {
+    fetchLogs();
+    fetchStats();
+    markSeen("audit"); // clears the security-alert sidebar badge
+  }, []);
 
   const handleFilter = (key, val) => {
-    const f = { ...filters, [key]: val, page: 1 };
+    const f = { ...useAuditStore.getState().filters, [key]: val, page: 1 };
     setFilters(f); fetchLogs(f);
+  };
+  // Debounced text search.
+  const handleSearch = (val) => {
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => handleFilter("search", val.trim()), 300);
+  };
+
+  const confirmDelete = () => {
+    const n = selection.selected.length;
+    openConfirm({
+      title: `Delete ${n} log entr${n === 1 ? "y" : "ies"}`,
+      message: "These records will be permanently removed. A new audit entry will record that you deleted them.",
+      danger: true,
+      confirmLabel: `Delete ${n}`,
+      onConfirm: async () => {
+        setBusy("delete");
+        const ok = await bulkDelete(selection.selected);
+        setBusy(null);
+        if (ok) selection.clear();
+      },
+    });
   };
   const handlePageChange = (p) => {
     const f = { ...filters, page: p };
@@ -41,7 +75,7 @@ export default function AuditPage() {
     { header: "Action", render: (r) => <span className="text-xs font-mono text-gray-700">{r.action?.replace(/_/g, " ")}</span> },
     { header: "Resource", render: (r) => <span className="text-xs text-gray-500 capitalize">{r.resource}</span> },
     { header: "Role", render: (r) => r.userRole ? <Badge label={r.userRole} /> : <span className="text-gray-400 text-xs">—</span> },
-    { header: "Status", render: (r) => <Badge label={r.status} dot /> },
+    { header: "Status", render: (r) => <span className={r.status === "failure" ? "inline-flex rounded-full ring-2 ring-red-100" : ""}><Badge label={r.status} dot /></span> },
     { header: "IP", render: (r) => <span className="text-[10px] text-gray-400 font-mono">{r.ipAddress || "—"}</span> },
     { header: "Time", render: (r) => <span className="text-xs text-gray-400">{new Date(r.createdAt).toLocaleString()}</span> },
   ];
@@ -103,7 +137,7 @@ export default function AuditPage() {
           <div className="p-4 border-b border-gray-100 flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[180px]">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type="text" placeholder="Search by user, resource…" onChange={(e) => handleFilter("search", e.target.value)} className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24c2c2]" />
+              <input type="text" placeholder="Search by user, resource…" onChange={(e) => handleSearch(e.target.value)} className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24c2c2]" />
             </div>
             <select onChange={(e) => handleFilter("action", e.target.value)} className="px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#24c2c2] bg-white text-gray-600">
               {ACTIONS.map((a) => <option key={a || "all"} value={a}>{a ? a.replace(/_/g, " ") : "All Actions"}</option>)}
@@ -115,8 +149,29 @@ export default function AuditPage() {
             </select>
             <button onClick={() => fetchLogs()} className="p-2 text-gray-500 hover:bg-gray-100 rounded-xl ml-auto"><RefreshCw size={15} /></button>
           </div>
-          <DataTable columns={columns} data={logs} isLoading={isLoading} pagination={pagination} onPageChange={handlePageChange} emptyText="No audit logs found" />
+          <DataTable
+            columns={columns}
+            data={logs}
+            isLoading={isLoading}
+            pagination={pagination}
+            onPageChange={handlePageChange}
+            emptyText="No audit logs found"
+            emptyArt="shield"
+            emptyHint="Staff activity will appear here as it happens. Try clearing the filters."
+            selectable
+            selectedIds={selection.selected}
+            onSelectionChange={selection.setSelected}
+          />
         </div>
+
+        <BulkActionBar
+          count={selection.selected.length}
+          noun="log entry"
+          plural="log entries"
+          busy={busy}
+          onClear={selection.clear}
+          actions={[{ key: "delete", label: "Delete", icon: Trash2, variant: "danger", onClick: confirmDelete }]}
+        />
       </div>
     </div>
   );

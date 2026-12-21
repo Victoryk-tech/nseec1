@@ -19,6 +19,10 @@ function getPublicationIcon(slug) {
   return iconMap[slug] || <FileText className="w-8 h-8" />;
 }
 
+// Escape HTML first: only our own **bold** / *italic* markup may become tags.
+const escapeHtml = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 // Function to format markdown-style content to JSX
 function formatContent(content) {
   if (!content) return null;
@@ -58,7 +62,7 @@ function formatContent(content) {
           <ul className="list-none space-y-3 ml-0">
             {bullets.map((bullet, bulletIndex) => {
               const bulletText = bullet.replace(/^\*\s*/, '');
-              const formattedText = bulletText.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800">$1</strong>');
+              const formattedText = escapeHtml(bulletText).replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800">$1</strong>');
               
               return (
                 <li key={bulletIndex} className="flex items-start">
@@ -108,7 +112,7 @@ function formatContent(content) {
                 {item.content.length > 0 && (
                   <div className="space-y-2">
                     {item.content.map((contentItem, contentIndex) => {
-                      const formattedContent = contentItem.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800">$1</strong>');
+                      const formattedContent = escapeHtml(contentItem).replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800">$1</strong>');
                       
                       return (
                         <div key={contentIndex} className="flex items-start">
@@ -130,7 +134,7 @@ function formatContent(content) {
     }
     
     // Handle regular paragraphs
-    const formattedParagraph = trimmedSection
+    const formattedParagraph = escapeHtml(trimmedSection)
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-gray-800">$1</strong>')
       .replace(/(?<!\*)\*(?!\*)([^*]+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>');
     

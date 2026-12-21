@@ -20,7 +20,7 @@ export default function PressReleaseHero({ post, views, ogImage }) {
           alt={post.title}
           fill
           className="object-cover opacity-50"
-          unoptimized
+          sizes="100vw"
           priority
         />
       )}
@@ -81,7 +81,7 @@ export default function PressReleaseHero({ post, views, ogImage }) {
           )}
           <span className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5" />
-            {formatDate(post.publishedAt || post._createdAt)}
+            {formatDate(post.publishedAt || post.createdAt)}
           </span>
           <span className="flex items-center gap-1.5">
             <Eye className="w-3.5 h-3.5" />

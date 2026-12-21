@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import dashApi from "@/lib/api/dashApi";
 import toast from "react-hot-toast";
+import { useNotificationStore } from "@/store/notificationStore";
 
 export const useSubscriberStore = create((set, get) => ({
   subscribers: [],
@@ -100,6 +101,19 @@ export const useSubscriberStore = create((set, get) => ({
       return { success: false, message: data.message || "Something went wrong. Please try again shortly." };
     } catch {
       return { success: false, message: "Unable to connect. Please check your internet connection." };
+    }
+  },
+
+  /** Bulk "delete" | "unsubscribe" | "activate". Refreshes the list, stats and badges. */
+  bulkAction: async (action, ids) => {
+    try {
+      const { data } = await dashApi.post("/subscribers/bulk", { action, ids });
+      toast.success(data.message);
+      await Promise.all([get().fetchSubscribers(), get().fetchStats(), useNotificationStore.getState().refreshSummary()]);
+      return true;
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Bulk action failed");
+      return false;
     }
   },
 }));
